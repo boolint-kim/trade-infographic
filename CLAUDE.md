@@ -17,10 +17,10 @@
    - 방식: **시나리오 표**(추천, 사용자 동의) — 이 면적 최근 거래 = "지금 판다면", 같은 면적 1·3·5·10년 전 거래 중앙값 = "그때 샀다면" → 연도별 차익·양도세. 거래 행 클릭형은 TransTax 앱 연결로 대신
    - 가정 제안(한 묶음): **1세대 1주택 · 산 날부터 계속 거주 · 단독명의 · 다주택은 표시 안 함**(양도세 계산기로 연결) · **필요경비 = 취득세 + 사고팔 때 중개보수**(calc 모듈로) · **현행 확정 세법만**(정본의 "2026 세제개편안 미리보기" 모드는 끔)
    - ⚠️ **다주택 중과 유예는 2026-05-09 양도분까지로 끝났다**(정본 `CalHouse.java` 246~267행). 10-28 대화에서 "유예 중"이라고 잘못 말했다 — 다주택을 넣으려면 조정대상지역 목록이 필요하다
-   - 정본 TransTax `taxutil/CalHouse.java`(869줄, 입력: 양도일·양도가·양도경비·취득일·취득가·취득경비·부담부채무·명의자 수·기본공제 제외·주택 수·조정지역·거주조건·거주연수, 분양권은 `CalSoldNote`). 패리티는 `calc/parity/` 의 다른 넷과 같은 방식(`android.util.Log` 는 `stub/` 대역)
+   - 정본 TransTax `taxutil/CalHouse.java`(869줄, 입력: 양도일·양도가·양도경비·취득일·취득가·취득경비·부담부채무·명의자 수·기본공제 제외·주택 수·조정지역·거주조건·거주연수, 분양권은 `CalSoldNote`). 패리티는 `~/server/calc-kr/parity/` 의 다른 넷과 같은 방식(`android.util.Log` 는 `stub/` 대역)
 5. 그다음 플랫폼 4번 **PropertyTax 네이티브 카드** — `~/AndroidStudioProjects/PropertyTax` 에서 시작. v0.5 기준: PNU → `idx/pnu/{sgg}`(키 + `umd` 맵) → `umd/{10}` 의 `summaries[key]` 한 파일
 6. **(선택·급하지 않음, 2026-12-21 추가) `complex.html` 493~494행 분양권↔아파트 링크를 배열로** — 계약 §2 v0.6.2 `links.apts[]`·`links.rights[]`(문자열 `links.apt`·`links.right` 는 대표 하나로 그대로). 지금은 하나만 걸려 아파트에 분양권이 둘 이상인 830곳(`apt:26500-2482` → `…남천더퍼스트`·`…남천역더퍼스트`)은 이른 분양권 거래로 못 가고, 여러 단지로 나뉘어 입주한 34곳(`부산해운대자이２차` → 2차1단지·2차2단지)은 한 단지만 보인다. 배열이 없으면 문자열로 폴백. 앱은 고칠 것 없음(임장 앱은 링크를 화면에 안 띄운다)
-- 계산 모듈 규칙은 아래 "계산 모듈 `calc/`" 절. 웹 API 는 `trade-api.js` 한 곳(키 → 읍면동 찾기 포함), 로컬 시험은 `?api=local` + 목 서버(Worker 와 같은 경로 규칙으로 collector `data/serve` 를 준다)
+- 계산 모듈 규칙은 아래 "계산 모듈" 절. 웹 API 는 `trade-api.js` 한 곳(키 → 읍면동 찾기 포함), 로컬 시험은 `?api=local` + 목 서버(Worker 와 같은 경로 규칙으로 collector `data/serve` 를 준다)
 
 ## ★ 현황 (2026-10-18) — 재설계(B안) 컷오버 완료: 대시보드 7 + 특화 5 + 지도
 - **옛 지표 43페이지(`infographic-*.html`)는 2026-10-18 삭제**했다. 옛 주소는 `_redirects`(86줄 = 43개 × `.html`·확장자 없는 형태)가 새 섹션으로 301 한다.
@@ -66,12 +66,12 @@
   **기존 페이지의 단지 행 클릭 → complex**(2026-10-27): `dash.js complexClick` 이 행의 `k`(collector 가 넣는 단지 키) + `area` 로 이동한다. 웹·앱 공통(앱도 브리지 대신 페이지 이동 — 사용자 결정). `k` 가 없는 행만 옛 `AndroidBridge.onComplexClick`. heatmap 팝업도 같은 날 연결 — 점의 `k` 가 있으면 "실거래 전체 보기 →"(전월세 지도는 `&tab=jeonse`), 브리지 payload 에 `key` 추가. 연립다세대 점은 키 없음
   금액은 `33억 4,000` 형식(`Dash.eok` 은 억 반올림이라 거래끼리 구분이 안 된다 — 차트 축만 eok 류). 시군구 이름은 서빙 파일에 없어 `data/dash-apt-all.json` 을 빌린다
 
-## 계산 모듈 `calc/` (2026-10-27~ — 계산기 앱의 결과를 단지 상세에, 플랫폼 계획 §12)
+## 계산 모듈 — `calc.boolint.com` (정본 `~/server/calc-kr`, 2026-12-22 이전. 이 레포에는 파일이 없다) (2026-10-27~ — 계산기 앱의 결과를 단지 상세에, 플랫폼 계획 §12)
 - **정본은 각 계산기 앱의 Android 코드**다. 여기는 그대로 옮긴 JS 순수 함수 + 패리티 테스트(정본 Java 파일을 그대로 컴파일해 결과 double 비트 비교)
-- `calc/brokerage.js` ← RealEstateCal `helper/CalHelper.java`(중개보수 상한). `calc/parity/run.sh` — 12,624건 불일치 0(2026-10-27). complex 거래 목록의 "중개보수" 열(아파트=주택, 오피스텔=주거용, 분양권 제외)
-- `calc/acqtax.js` ← AcqTax `Utils.java`(getAcqTaxRateHouse·Etc 전체) + `HouseActivity.updateValue()` 합계식. 패리티 38,005건 불일치 0(모든 사유·주택 수·조정·법인·85㎡·가격 경계). complex 매매 목록의 "취득세" 열 = **아파트 1주택 매매**(2026-10-27 사용자 결정, 조정 여부 무관이라 목록 불필요)·오피스텔 4.6%, 분양권 제외
-- `calc/junsewolse.js` ← JunseWolse `Utils.java`(calWolse·calJunse·calDeposits_*, 12,027건 불일치 0) + `RateConfig`(기준금리+2%p — Android 의존이라 식·검증 규칙만 옮김, 대조 밖). 법정 기준금리는 app-data `junsewolse/rates.json`(CORS 열림), 실패면 번들값 — **기준금리가 바뀌면 rates.json·앱 번들값·이 파일 BUNDLE 세 곳**. complex 의 "전월세 전환" 섹션(#convert): 시장 전환율(요약 convRate) vs 법정 상한, 전세 중앙값의 보증금 단계별 월세
-- `calc/gifttax.js` ← GiftTax `taxutil/GiftTax.java`(숫자 계산 전체) + `taxutil/AcqTax.java`(증여 분기만 — 매매·상속은 acqtax.js). 패리티는 GiftTax iOS 도구처럼 taxutil 패키지를 통째로 컴파일, 16,000건 불일치 0.
+- `brokerage.js` ← RealEstateCal `helper/CalHelper.java`(중개보수 상한). `~/server/calc-kr/parity/run.sh` — 12,624건 불일치 0(2026-10-27). complex 거래 목록의 "중개보수" 열(아파트=주택, 오피스텔=주거용, 분양권 제외)
+- `acqtax.js` ← AcqTax `Utils.java`(getAcqTaxRateHouse·Etc 전체) + `HouseActivity.updateValue()` 합계식. 패리티 38,005건 불일치 0(모든 사유·주택 수·조정·법인·85㎡·가격 경계). complex 매매 목록의 "취득세" 열 = **아파트 1주택 매매**(2026-10-27 사용자 결정, 조정 여부 무관이라 목록 불필요)·오피스텔 4.6%, 분양권 제외
+- `junsewolse.js` ← JunseWolse `Utils.java`(calWolse·calJunse·calDeposits_*, 12,027건 불일치 0) + `RateConfig`(기준금리+2%p — Android 의존이라 식·검증 규칙만 옮김, 대조 밖). 법정 기준금리는 app-data `junsewolse/rates.json`(CORS 열림), 실패면 번들값 — **기준금리가 바뀌면 rates.json·앱 번들값·이 파일 BUNDLE 세 곳**. complex 의 "전월세 전환" 섹션(#convert): 시장 전환율(요약 convRate) vs 법정 상한, 전세 중앙값의 보증금 단계별 월세
+- `gifttax.js` ← GiftTax `taxutil/GiftTax.java`(숫자 계산 전체) + `taxutil/AcqTax.java`(증여 분기만 — 매매·상속은 acqtax.js). 패리티는 GiftTax iOS 도구처럼 taxutil 패키지를 통째로 컴파일, 16,000건 불일치 0.
   complex 의 "자녀에게 증여하면" 섹션(#gift): 시가 = 유사매매사례(같은 단지·같은 면적, 오늘 전 6개월 가장 최근 유효 거래 — 실제 요건 일부만), 성인·미성년 자녀 두 줄. 가정(2026-10-27 사용자 결정): 부모→자녀·채무 없음·10년 내 증여 없음·부모 1주택(취득세 중과 예외)
 - 앱 쪽 요율·식을 고치면 → 여기를 맞추고 `run.sh`(네 계산 모두 돈다). 순서: 중개보수 ✓ → 취득세 ✓ → 전월세 전환 ✓ → 증여세 ✓ → 양도세
 

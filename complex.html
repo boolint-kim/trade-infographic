@@ -9,10 +9,10 @@
 <script src="region-select.js"></script>
 <script src="dash.js"></script>
 <script src="trade-api.js"></script>
-<script src="calc/brokerage.js"></script>
-<script src="calc/acqtax.js"></script>
-<script src="calc/junsewolse.js"></script>
-<script src="calc/gifttax.js"></script>
+<script src="https://calc.boolint.com/brokerage.js"></script>
+<script src="https://calc.boolint.com/acqtax.js"></script>
+<script src="https://calc.boolint.com/junsewolse.js"></script>
+<script src="https://calc.boolint.com/gifttax.js"></script>
 <link rel="stylesheet" href="common.css">
 <link rel="stylesheet" href="dash.css">
 <script src="selfbanner-web.js" defer></script>
@@ -281,7 +281,7 @@
       note.innerHTML = [...extra, '중앙값·전세가율·전환율은 해제 거래를 뺀 같은 면적 기준'].map(D.esc).join(' · ');
     }
 
-    // 전월세 전환 — JunseWolse 정본(calc/junsewolse.js). 전세 중앙값을 보증금 단계별 월세로, 이 면적의 시장 전환율과 법정 상한(기준금리+2%p) 두 줄
+    // 전월세 전환 — JunseWolse 정본(calc-kr public/junsewolse.js). 전세 중앙값을 보증금 단계별 월세로, 이 면적의 시장 전환율과 법정 상한(기준금리+2%p) 두 줄
     function convert() {
       const sec = document.getElementById('convert');
       const JW = window.Calc && Calc.junsewolse;
@@ -323,7 +323,7 @@
       });
     }
 
-    // 증여 — GiftTax 정본(calc/gifttax.js). 시가 = 유사매매사례(같은 단지·같은 면적, 오늘 전 6개월 안 가장 최근 유효 거래)
+    // 증여 — GiftTax 정본(calc-kr public/gifttax.js). 시가 = 유사매매사례(같은 단지·같은 면적, 오늘 전 6개월 안 가장 최근 유효 거래)
     //   가정(2026-10-27 사용자 결정): 부모 → 자녀(직계존속 공제 성인 5천만·미성년 2천만), 채무 없음, 10년 내 다른 증여 없음,
     //   부모 1주택 → 직계비속 증여라 취득세 중과 예외(조정지역 여부 무관). 신고세액공제 3% 반영
     function gift(d) {
@@ -424,9 +424,9 @@
     function table(d, r) {
       chipRow('listChips', types, st.tab, k => { st.tab = k; st.shown = PAGE; setParam('tab', k === 'deal' ? '' : k); table(pick(deals), pick(rents)); });
       const showArea = st.area === 'all';
-      // 중개보수 상한 — RealEstateCal 정본(calc/brokerage.js). 분양권은 거래가액 기준(계약금·중도금·프리미엄)이 달라 빼고, 오피스텔은 주거용 요율
+      // 중개보수 상한 — RealEstateCal 정본(calc-kr public/brokerage.js). 분양권은 거래가액 기준(계약금·중도금·프리미엄)이 달라 빼고, 오피스텔은 주거용 요율
       const feeObj = window.Calc && Calc.brokerage ? ({ apt: '주택', office: '오피스텔' })[cx.type] : null;
-      // 취득세 — AcqTax 정본(calc/acqtax.js). 아파트 1주택 매매(조정 여부 무관), 오피스텔 4.6%. 분양권은 취득이 입주 때라 뺀다
+      // 취득세 — AcqTax 정본(calc-kr public/acqtax.js). 아파트 1주택 매매(조정 여부 무관), 오피스텔 4.6%. 분양권은 취득이 입주 때라 뺀다
       const acqOn = !!(window.Calc && Calc.acqtax) && (cx.type === 'apt' || cx.type === 'office');
       const acqText = x => { const t = Calc.acqtax.dealTax(cx.type, x.amount, x.area); return t ? won(Math.round(t.tax / 10000)) : ''; };
       let list, cols;

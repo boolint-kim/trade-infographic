@@ -90,3 +90,9 @@
 /infographic-wolse-ratio /apt#wolse 301
 /infographic-yield-rate.html /apt#yield 301
 /infographic-yield-rate /apt#yield 301
+
+# 계산 모듈은 calc.boolint.com 으로 이전(2026-12-22, 정본 ~/server/calc-kr) — 옛 complex.html 을 캐시한 브라우저용
+/calc/acqtax.js https://calc.boolint.com/acqtax.js 301
+/calc/brokerage.js https://calc.boolint.com/brokerage.js 301
+/calc/gifttax.js https://calc.boolint.com/gifttax.js 301
+/calc/junsewolse.js https://calc.boolint.com/junsewolse.js 301
