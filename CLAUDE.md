@@ -20,6 +20,7 @@
    - 정본 TransTax `taxutil/CalHouse.java`(869줄, 입력: 양도일·양도가·양도경비·취득일·취득가·취득경비·부담부채무·명의자 수·기본공제 제외·주택 수·조정지역·거주조건·거주연수, 분양권은 `CalSoldNote`). 패리티는 `~/server/calc-kr/parity/` 의 다른 넷과 같은 방식(`android.util.Log` 는 `stub/` 대역)
 5. 그다음 플랫폼 4번 **PropertyTax 네이티브 카드** — `~/AndroidStudioProjects/PropertyTax` 에서 시작. v0.5 기준: PNU → `idx/pnu/{sgg}`(키 + `umd` 맵) → `umd/{10}` 의 `summaries[key]` 한 파일
 6. **(선택·급하지 않음, 2026-12-21 추가) `complex.html` 493~494행 분양권↔아파트 링크를 배열로** — 계약 §2 v0.6.2 `links.apts[]`·`links.rights[]`(문자열 `links.apt`·`links.right` 는 대표 하나로 그대로). 지금은 하나만 걸려 아파트에 분양권이 둘 이상인 830곳(`apt:26500-2482` → `…남천더퍼스트`·`…남천역더퍼스트`)은 이른 분양권 거래로 못 가고, 여러 단지로 나뉘어 입주한 34곳(`부산해운대자이２차` → 2차1단지·2차2단지)은 한 단지만 보인다. 배열이 없으면 문자열로 폴백. 앱은 고칠 것 없음(임장 앱은 링크를 화면에 안 띄운다)
+7. ✅ **옛 오피스텔 키 폴백(2026-12-23)** — 동 접미로 묶여 사라진 키 313개(마스터 `mergedFrom[]`)로 들어와도 묶인 단지를 연다. `trade-api.js` `pick()`·`fromMaster()`, `complex.html` 이 주소의 key 를 새 키로 바꾼다. 313개 전수 확인. umd 단서가 틀려도 마스터로 다시 찾는다
 - 계산 모듈 규칙은 아래 "계산 모듈" 절. 웹 API 는 `trade-api.js` 한 곳(키 → 읍면동 찾기 포함), 로컬 시험은 `?api=local` + 목 서버(Worker 와 같은 경로 규칙으로 collector `data/serve` 를 준다)
 
 ## ★ 현황 (2026-10-18) — 재설계(B안) 컷오버 완료: 대시보드 7 + 특화 5 + 지도

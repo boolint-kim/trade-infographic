@@ -209,6 +209,7 @@
     if (!full) return fail(`단지를 찾을 수 없습니다 — <a href="complex.html">다른 단지 찾기</a>`);
 
     const cx = full.complex;
+    if (cx.key && cx.key !== key) setParam('key', cx.key);   // 묶여 사라진 옛 키로 들어옴 — 주소를 새 키로(공유·즐겨찾기)
     const deals = A.rows(full.deals).map(r => ({ ...r, aKey: Math.round(r.area) }));
     const rents = A.rows(full.rents).map(r => ({ ...r, aKey: Math.round(r.area) }));
     const byArea = (sum && sum.byArea) || [];

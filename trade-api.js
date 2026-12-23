@@ -5,6 +5,7 @@
 //   TradeApi.summary(key, hint) → §3.4 요약 조각 | null
 //     v0.5(계약 §9): 단지 파일이 없고 읍면동 묶음 umd/{10}/rows 와 umd/{10}.summaries 에서 꺼낸다.
 //     hint = {umd: 10자리} | {sgg: 5자리} — 링크가 알면 넘긴다(읍면동을 찾는 요청이 줄어든다). 없으면 단지 마스터 idx/complex/{sgg} 로 찾는다
+//     옛 오피스텔 키(동 접미로 묶여 사라진 것 — 마스터 mergedFrom[], 계약 §2)는 묶인 단지를 준다. 새 키는 complex.key 로 확인한다
 //   TradeApi.locate(key, hint)  → 읍면동 버킷 10자리 | null
 //   TradeApi.sgg(sgg)           → §3.5 시군구 통계 + 이름 색인 | null
 //   TradeApi.resolvePnu(pnu)    → 단지 키 배열 (없으면 [])
@@ -56,11 +57,19 @@
   const memo = new Map();   // 경로 → Promise(같은 파일을 두 번 받지 않는다)
   const once = path => memo.get(path) || memo.set(path, get(path).catch(e => { memo.delete(path); throw e; })).get(path);
   const umdOf = new Map();  // key → 10자리(찾은 것 기억)
+  const aliasOf = new Map(); // 옛 키 → 묶인 단지 키(마스터 mergedFrom)
   const bucket = c => `${c.sgg}${c.umdCd || '00000'}`;
   async function fromMaster(sgg, key) {
     if (!/^\d{5}$/.test(sgg || '')) return null;
     const f = await once(`idx/complex/${sgg}`);
-    const c = f && f.items.find(x => x.key === key);
+    if (!f) return null;
+    let c = f.items.find(x => x.key === key);
+    if (!c) {
+      // 묶여 사라진 옛 키 — 두 단지에 걸친 것(전국 2개)은 거래가 많은 쪽
+      const n = x => (x.dealCount || 0) + (x.rentCount || 0);
+      c = f.items.filter(x => x.mergedFrom && x.mergedFrom.includes(key)).sort((a, b) => n(b) - n(a))[0];
+      if (c) aliasOf.set(key, c.key);
+    }
     return c ? bucket(c) : null;
   }
   async function locate(key, hint = {}) {
@@ -83,17 +92,27 @@
     return u;
   }
 
+  // 읍면동 파일에서 단지 하나 → {file, hit} | null. umd 단서로 받은 파일에 키가 없으면(묶인 옛 키·틀린 단서) 마스터로 다시 찾는다
+  async function pick(key, hint = {}, suffix, field) {
+    const tries = [hint];
+    if (hint.umd) tries.push({ sgg: hint.sgg || String(hint.umd).slice(0, 5) });
+    for (const h of tries) {
+      const u = await locate(key, h);
+      const file = u && await once(`umd/${u}${suffix}`);
+      const hit = file && file[field] && (file[field][key] || file[field][aliasOf.get(key)]);
+      if (hit) return { file, hit };
+    }
+    return null;
+  }
+
   async function complex(key, hint) {
-    const u = await locate(key, hint);
-    const b = u && await once(`umd/${u}/rows`);
-    const x = b && b.complexes && b.complexes[key];
-    if (x) return { schemaVersion: b.schemaVersion, asOf: b.asOf, ...x };
+    const p = await pick(key, hint, '/rows', 'complexes');
+    if (p) return { schemaVersion: p.file.schemaVersion, asOf: p.file.asOf, ...p.hit };
     return get(`c/${keyPath(key)}`);   // 전환 기간 폴백(v0.4 단지 파일) — c/ 가 지워진 뒤에는 404 → null
   }
   async function summary(key, hint) {
-    const u = await locate(key, hint);
-    const f = u && await once(`umd/${u}`);
-    if (f && f.summaries && f.summaries[key]) return f.summaries[key];
+    const p = await pick(key, hint, '', 'summaries');
+    if (p) return p.hit;
     return get(`c/${keyPath(key)}/summary`);   // 전환 기간 폴백
   }
 
