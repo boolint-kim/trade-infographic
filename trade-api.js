@@ -7,6 +7,7 @@
 //     hint = {umd: 10자리} | {sgg: 5자리} — 링크가 알면 넘긴다(읍면동을 찾는 요청이 줄어든다). 없으면 단지 마스터 idx/complex/{sgg} 로 찾는다
 //     옛 오피스텔 키(동 접미로 묶여 사라진 것 — 마스터 mergedFrom[], 계약 §2)는 묶인 단지를 준다. 새 키는 complex.key 로 확인한다
 //   TradeApi.locate(key, hint)  → 읍면동 버킷 10자리 | null
+//   TradeApi.names(sgg, keys)  → {key: 단지 이름} (마스터. 못 찾은 키는 빠진다)
 //   TradeApi.sgg(sgg)           → §3.5 시군구 통계 + 이름 색인 | null
 //   TradeApi.resolvePnu(pnu)    → 단지 키 배열 (없으면 [])
 //   TradeApi.rows(block)        → cols 로 읽은 객체 배열 (열 순서를 코드에 박지 않는다 — 계약 §3.3)
@@ -105,6 +106,13 @@
     return null;
   }
 
+  async function names(sgg, keys) {
+    const f = await once(`idx/complex/${sgg}`);
+    const out = {};
+    for (const c of (f && f.items) || []) if (keys.includes(c.key)) out[c.key] = c.name;
+    return out;
+  }
+
   async function complex(key, hint) {
     const p = await pick(key, hint, '/rows', 'complexes');
     if (p) return { schemaVersion: p.file.schemaVersion, asOf: p.file.asOf, ...p.hit };
@@ -129,7 +137,7 @@
 
   window.TradeApi = {
     BASE, TYPE_NAME, keyPath, isKey, rows, resolvePnu, regionNames,
-    complex, summary, locate,
+    complex, summary, locate, names,
     sgg: code => get(`sgg/${code}`),
     meta: () => get('meta'),
   };
