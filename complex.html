@@ -144,7 +144,8 @@
 </div>
 
 <script>
-// 단지 상세 — ?key=apt:11680-218 | ?pnu=<19자리> [&area=84(전용 반올림 ㎡)|all] [&tab=deal|jeonse|wolse]// 기준 바(유형·면적) 하나를 헤드라인·차트·표가 같이 읽는다 — 실거래 표시 표준(정본 ~/server/trade-serve/docs/display-standard.md)
+// 단지 상세 — ?key=apt:11680-218 | ?pnu=<19자리> [&area=84(전용 반올림 ㎡)] [&tab=deal|jeonse|wolse]
+// 기준 바(유형·면적) 하나를 헤드라인·차트·표가 같이 읽는다 — 실거래 표시 표준(정본 ~/server/trade-serve/docs/display-standard.md)
 // 헤드라인 숫자는 요약 조각(c/{key}/summary — 계산 정본 trade-collector)을 그대로 쓴다. 이 페이지는 행을 거르기만 한다
 //   예외는 차트 선(월별 중앙값) — 그리기 전용이라 숫자로 적지 않는다
 (function () {
@@ -265,7 +266,8 @@
     if (cx.key && cx.key !== key) setParam('key', cx.key);   // 묶여 사라진 옛 키로 들어옴 — 주소를 새 키로(공유·즐겨찾기)
     const deals = A.rows(full.deals).map(r => ({ ...r, aKey: Math.round(r.area) }));
     const rents = A.rows(full.rents).map(r => ({ ...r, aKey: Math.round(r.area) }));
-    const byArea = (sum && sum.byArea) || [];
+    // 요약을 못 받으면 행에 있는 면적으로 목록만 만든다(숫자는 내지 않는다)
+    const byArea = (sum && sum.byArea) || [...new Set([...deals, ...rents].map(r => r.aKey))].map(k => ({ areaKey: k, area: k, form: null }));
     document.title = `${cx.name} 실거래가`;
     document.getElementById('detail').style.display = 'block';
     document.getElementById('genDate').textContent = `기준: ${D.ymText(full.asOf)}까지 신고분`;
@@ -274,13 +276,13 @@
 
     // 면적 — 요약의 면적 묶음(전용 반올림 ㎡). 기본은 ?area= → 국민 평형(defaultArea)
     const areas = [...byArea].sort((a, b) => a.areaKey - b.areaKey);
-    const areaKeys = [...areas.map(b => String(b.areaKey)), 'all'];
+    const areaKeys = areas.map(b => String(b.areaKey));
     // 링크가 준 면적은 거래가 없어도 그대로 둔다 — 다른 면적 값을 대신 보여 주지 않는다(표준 §4)
     const asked = q.get('area'), missing = /^\d+$/.test(asked || '') && !areaKeys.includes(asked);
     const def = defaultArea(areas);
     const types = cx.type === 'right' ? { deal: '매매' } : { deal: '매매', jeonse: '전세', wolse: '월세' };
     const st = {
-      area: missing || areaKeys.includes(asked) ? asked : (def ? String(def.areaKey) : 'all'),
+      area: missing || areaKeys.includes(asked) ? asked : (def ? String(def.areaKey) : ''),
       tab: Object.keys(types).includes(q.get('tab')) ? q.get('tab') : 'deal',
       period: 36, cancel: false, shown: PAGE,
     };
@@ -289,13 +291,13 @@
     if (first.length && !inWindow(first, 36).length) st.period = 0;
 
     const areaSel = document.getElementById('areaSel');
-    areaSel.innerHTML = (missing ? `<option value="${asked}">전용 ${asked}㎡ (거래 없음)</option>` : '') + areas.map(b => `<option value="${b.areaKey}">전용 ${b.areaKey}㎡${b.form ? ` (${b.form}형)` : ''}</option>`).join('') + '<option value="all">전체 면적</option>';
+    areaSel.innerHTML = (missing ? `<option value="${asked}">전용 ${asked}㎡ (거래 없음)</option>` : '') + areas.map(b => `<option value="${b.areaKey}">전용 ${b.areaKey}㎡${b.form ? ` (${b.form}형)` : ''}</option>`).join('');
     areaSel.value = st.area;
     areaSel.onchange = () => { st.area = areaSel.value; st.shown = PAGE; setParam('area', st.area); renderAll(); };
     document.getElementById('cancelChk').onchange = e => { st.cancel = e.target.checked; st.shown = PAGE; table(); };
 
-    function pick(list) { return st.area === 'all' ? list : list.filter(r => String(r.aKey) === st.area); }
-    function areaOf() { return st.area === 'all' ? null : byArea.find(x => String(x.areaKey) === st.area); }
+    function pick(list) { return list.filter(r => String(r.aKey) === st.area); }
+    function areaOf() { return byArea.find(x => String(x.areaKey) === st.area); }
     // 고른 유형·면적의 행 — 매매는 유효 거래만(해제 거래는 withCancel 일 때만). 날짜 오름차순
     function selected(withCancel) {
       if (st.tab === 'deal') return pick(deals).filter(r => withCancel || r.cancel == null);
@@ -325,13 +327,10 @@
       const B = (label, v) => `${label}<b>${v}</b>`;
       const name = types[st.tab], b = areaOf();
       note.textContent = '';
-      lbl.textContent = `최근 12개월 ${name}${b ? ` 중앙 · 전용 ${+b.area.toFixed(2)}㎡${b.form ? `(${b.form}형)` : ''}` : st.area === 'all' ? ' · 전체 면적' : ` · 전용 ${st.area}㎡`}`;
+      lbl.textContent = `최근 12개월 ${name}${b ? ` 중앙 · 전용 ${+b.area.toFixed(2)}㎡${b.form ? `(${b.form}형)` : ''}` : ` · 전용 ${st.area}㎡`}`;
       if (!sum) return show('요약을 불러오지 못했습니다', [], true);
-      if (!b && st.area !== 'all') return show('이 면적 거래 없음', [], true);
-      if (!b) {   // 면적이 섞이므로 금액 중앙값은 내지 않는다
-        if (st.tab === 'deal') show(`${D.fmt(sum.totals.deals12m)}건`, ['금액은 면적을 고르면 보입니다']);
-        else show(`전월세 ${D.fmt(sum.totals.rents12m)}건`, ['금액은 면적을 고르면 보입니다']);
-      } else if (st.tab === 'deal') {
+      if (!b) return show('이 면적 거래 없음', [], true);
+      if (st.tab === 'deal') {
         const x = b.deal || {}, last = (x.recent || [])[0];
         if (x.n12) show(won(x.med12), [B('12개월 최고 ', won(x.max12)), B('최저 ', won(x.min12)), B('', `${x.n12}건`)]);
         else show('12개월 매매 없음', last ? [`마지막 매매 ${last.date.slice(0, 7).replace('-', '.')} ${won(last.amount)}`] : [], true);
@@ -347,7 +346,7 @@
       const extra = [];
       if (st.tab === 'deal') {
         const top = selected().reduce((m, r) => (!m || r.amount > m.amount ? r : m), null);
-        if (top) extra.push(`${b ? '이 면적 ' : ''}역대 최고 ${won(top.amount)}(${ymd(top.date)}${b ? '' : `, ${+top.area.toFixed(2)}㎡`}, ${top.floor}층)`);
+        if (top) extra.push(`이 면적 역대 최고 ${won(top.amount)}(${ymd(top.date)}, ${top.floor}층)`);
         if (sum.cancel12m) extra.push(`최근 1년 해제 신고 ${sum.cancel12m}건(단지 전체)`);
         if (sum.corp12m) extra.push(`법인 거래 비율 ${sum.corp12m}%`);
       }
@@ -362,14 +361,14 @@
       const JW = window.Calc && Calc.junsewolse;
       if (!JW || cx.type === 'right') { sec.style.display = 'none'; return; }
       sec.style.display = '';
-      const b = st.area === 'all' ? null : byArea.find(x => String(x.areaKey) === st.area);
+      const b = areaOf();
       const box = document.getElementById('cvCards'), tbl = document.getElementById('cvTable'), note = document.getElementById('cvNote');
       const desc = document.getElementById('cvDesc');
       const js = b && b.jeonse, ws = b && b.wolse;
       if (!b || !js || !js.n12) {
         desc.textContent = '최근 1년 전세 중앙값 기준';
         box.innerHTML = ''; note.textContent = '';
-        tbl.innerHTML = `<div class="hint">${st.area === 'all' ? '위에서 면적을 고르면 그 면적의 전세 중앙값으로 계산합니다' : '이 면적은 최근 1년 전세 거래가 없습니다'}</div>`;
+        tbl.innerHTML = `<div class="hint">이 면적은 최근 1년 전세 거래가 없습니다</div>`;
         return;
       }
       const area = st.area;
@@ -408,11 +407,11 @@
       sec.style.display = '';
       const box = document.getElementById('gfCards'), tbl = document.getElementById('gfTable'), note = document.getElementById('gfNote');
       const desc = document.getElementById('gfDesc');
-      const b = st.area === 'all' ? null : byArea.find(x => String(x.areaKey) === st.area);
+      const b = areaOf();
       note.textContent = '';
       if (!b) {
         desc.textContent = '시가 = 같은 면적의 최근 거래(유사매매사례)'; box.innerHTML = '';
-        tbl.innerHTML = `<div class="hint">${st.area === 'all' ? '위에서 면적을 고르면 그 면적의 최근 거래로 계산합니다' : '이 면적은 거래가 없습니다'}</div>`; return;
+        tbl.innerHTML = `<div class="hint">이 면적은 거래가 없습니다</div>`; return;
       }
       const now = new Date(), from = new Date(now.getFullYear(), now.getMonth() - 6, now.getDate());
       const fromStr = `${from.getFullYear()}-${String(from.getMonth() + 1).padStart(2, '0')}-${String(from.getDate()).padStart(2, '0')}`;
@@ -457,7 +456,7 @@
       const allBtn = [...box.children].find(x => x.textContent === '전체');
       if (allBtn) allBtn.classList.add('small');
 
-      const name = types[st.tab], wolse = st.tab === 'wolse', mixed = st.area === 'all' && byArea.length > 1;
+      const name = types[st.tab], wolse = st.tab === 'wolse';
       document.getElementById('chartTitle').textContent = `${name} 실거래가`;
       const wrap = document.getElementById('chartWrap'), empty = document.getElementById('chartEmpty'), note = document.getElementById('chartNote');
       wrap.style.display = pts.length ? '' : 'none';
@@ -493,7 +492,7 @@
         type: 'scatter',
         data: { datasets: [
           { label: 'dot', yAxisID: 'y', data, backgroundColor: color + '60', borderColor: 'transparent', pointRadius: D.isMobile ? 3 : 3.5, pointHitRadius: 8, order: 3 },
-          ...(mixed || months.length < 2 ? [] : [{ type: 'line', label: 'med', yAxisID: 'y', data: months.map(m => ({ x: m.k + 0.5, y: m.med })), borderColor: color, borderWidth: 2.5, pointRadius: 0, pointHitRadius: 0, pointHoverRadius: 0, tension: 0, order: 2 }]),
+          ...(months.length < 2 ? [] : [{ type: 'line', label: 'med', yAxisID: 'y', data: months.map(m => ({ x: m.k + 0.5, y: m.med })), borderColor: color, borderWidth: 2.5, pointRadius: 0, pointHitRadius: 0, pointHoverRadius: 0, tension: 0, order: 2 }]),
           ...marks,
           { type: 'scatter', label: '', yAxisID: 'y', clip: false, data: [last], pointRadius: 5.5, pointHoverRadius: 5.5, borderWidth: 3, borderColor: color, backgroundColor: chartTheme.pointBorder(), order: 1 },
           { type: 'bar', label: 'vol', yAxisID: 'v', data: months.map(m => ({ x: m.k + 0.5, y: m.n, k: m.k })), barThickness: barW, grouped: false, order: 4,
@@ -505,7 +504,7 @@
               callbacks: { title: () => '', label: it => {
                 if (it.dataset.label === 'vol') return `${monthLabel(it.raw.k)} · ${it.raw.y}건`;
                 const r = it.raw.row;
-                return `${ymd(r.date)} · ${st.area === 'all' ? `${+r.area.toFixed(2)}㎡ · ` : ''}${r.floor == null ? '-' : r.floor}층 · ${name} ${wolse ? `${won(r.deposit)}/${num1(r.rent)}` : won(it.raw.y)}`; } } } },
+                return `${ymd(r.date)} · ${r.floor == null ? '-' : r.floor}층 · ${name} ${wolse ? `${won(r.deposit)}/${num1(r.rent)}` : won(it.raw.y)}`; } } } },
           scales: {
             x: { type: 'linear', min: x0, max: x1, offset: false, grid: { color: chartTheme.grid() }, border: { display: false },
               // 눈금은 1월(1년 창은 1·4·7·10월)에만
@@ -533,7 +532,7 @@
       });
       note.textContent = [
         `${st.period ? `최근 ${st.period / 12}년` : '전체 기간'} ${D.fmt(pts.length)}건`,
-        mixed ? '면적이 섞여 있어 중앙값 선은 그리지 않습니다' : '점 하나 = 거래 하나 · 선 = 월별 중앙값',
+        '점 하나 = 거래 하나 · 선 = 월별 중앙값',
         `막대 = 월 거래량${st.period || last.x >= immature ? '(최근 두 달은 신고 중)' : ''}`,
         wolse ? '월세 금액 기준(보증금은 점을 누르면 보입니다)' : '',
       ].filter(Boolean).join(' · ');
@@ -546,7 +545,7 @@
       // 취득세 — AcqTax 정본(calc-kr public/acqtax.js). 아파트 1주택 매매(조정 여부 무관), 오피스텔 4.6%. 분양권은 취득이 입주 때라 뺀다
       const acqOn = !!(window.Calc && Calc.acqtax) && (cx.type === 'apt' || cx.type === 'office');
       const acqText = x => { const t = Calc.acqtax.dealTax(cx.type, x.amount, x.area); return t ? won(Math.round(t.tax / 10000)) : ''; };
-      const isDeal = st.tab === 'deal', showArea = st.area === 'all';
+      const isDeal = st.tab === 'deal';
       const nCancel = isDeal ? selected(true).length - selected().length : 0;
       document.getElementById('cancelToggle').style.display = nCancel ? '' : 'none';
       document.getElementById('cancelChk').checked = st.cancel;
@@ -570,12 +569,12 @@
         }
         return tags + t.join(' · ');
       };
-      const span = showArea ? 4 : 3, box = document.getElementById('listTable');
+      const box = document.getElementById('listTable');
       document.getElementById('listTitle').textContent = `${types[st.tab]} 거래 목록`;
       document.getElementById('listDesc').textContent = `전체 ${D.fmt(list.length)}건 · 최근순 · 행을 누르면 자세히`;
       box.innerHTML = !list.length ? '<div class="pending">거래가 없습니다</div>'
-        : `<table class="tbl cx-tbl"><thead><tr><th>계약일</th>${showArea ? '<th class="num">전용</th>' : ''}<th class="num">층</th><th class="num">${isDeal ? '거래가' : st.tab === 'jeonse' ? '보증금' : '보증금/월세'}</th></tr></thead><tbody>${
-          list.slice(0, st.shown).map(x => `<tr class="row" tabindex="0" aria-expanded="false"><td>${ymd(x.date)}</td>${showArea ? `<td class="num">${+x.area.toFixed(2)}㎡</td>` : ''}<td class="num">${x.floor == null ? '-' : x.floor}</td><td class="num">${price(x)}<span class="arrow">▼</span></td></tr><tr class="sub" hidden><td colspan="${span}">${sub(x) || '추가 정보가 없습니다'}</td></tr>`).join('')
+        : `<table class="tbl cx-tbl"><thead><tr><th>계약일</th><th class="num">층</th><th class="num">${isDeal ? '거래가' : st.tab === 'jeonse' ? '보증금' : '보증금/월세'}</th></tr></thead><tbody>${
+          list.slice(0, st.shown).map(x => `<tr class="row" tabindex="0" aria-expanded="false"><td>${ymd(x.date)}</td><td class="num">${x.floor == null ? '-' : x.floor}</td><td class="num">${price(x)}<span class="arrow">▼</span></td></tr><tr class="sub" hidden><td colspan="3">${sub(x) || '추가 정보가 없습니다'}</td></tr>`).join('')
         }</tbody></table>`;
       const toggle = tr => { const on = !tr.classList.contains('open'); tr.classList.toggle('open', on); tr.setAttribute('aria-expanded', on); tr.nextElementSibling.hidden = !on; };
       box.onclick = e => { const tr = e.target.closest('tr.row'); if (tr) toggle(tr); };
