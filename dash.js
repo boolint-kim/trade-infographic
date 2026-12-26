@@ -22,6 +22,12 @@
   const fmt = n => (n == null || !Number.isFinite(+n)) ? '-' : Math.round(+n).toLocaleString('ko-KR');
   // 만원 → "12.5억" / "8,500만"
   const eok = v => v == null ? '-' : (v >= 10000 ? `${(v / 10000).toFixed(v >= 100000 ? 0 : 1)}억` : `${fmt(v)}만`);
+  // 만원 → "12억 6,500" / "8,500만" — 거래 하나하나의 금액(단지 상세와 같은 표기). 반올림한 eok 은 중앙값·축에만
+  const won = v => {
+    if (v == null) return '-';
+    const n = Math.round(v), e = Math.floor(n / 10000), r = n % 10000;
+    return e ? `${fmt(e)}억${r ? ` ${fmt(r)}` : ''}` : `${fmt(n)}만`;
+  };
   const signPct = p => p == null ? '-' : `${p > 0 ? '+' : ''}${p.toFixed(1)}`;
   const ymText = ym => `${ym.slice(0, 4)}.${ym.slice(4, 6)}`;
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -46,7 +52,10 @@
 
   // ─── facet 칩 ────────────────────────────────────────────
   // facets = {all:'전체', s:'소형', ...}. 고른 키는 state[key] 에 보관(섹션 재렌더 때 유지)
-  const chipState = {};
+  // 단지 상세에서 뒤로 왔을 때 — complexClick 이 이 기록 항목에 남긴 칩·스크롤 위치.
+  // 지역 선택이 replaceState 로 상태를 비우므로 스크립트가 읽히는 지금 꺼내 둔다
+  const back = (history.state && history.state.dashBack) || null;
+  const chipState = { ...(back && back.chips) };
   function chips(container, key, facets, onPick) {
     if (!(key in chipState) || !(chipState[key] in facets)) chipState[key] = Object.keys(facets)[0];
     container.classList.add('chips');
@@ -167,6 +176,7 @@
       const q = new URLSearchParams({ key: x.k });
       if (x.g) q.set('sgg', x.g);   // 읍면동을 찾는 단서(계약 §9) — 단지 마스터 파일을 바로 고른다
       if (x.a) q.set('area', Math.round(x.a));
+      try { history.replaceState({ dashBack: { y: window.scrollY, chips: { ...chipState } } }, ''); } catch (e) { /* 부가 기능 */ }
       location.href = `complex.html?${q}`;
       return;
     }
@@ -242,7 +252,8 @@
         if (gen) gen.textContent = `생성일: ${data.generated.slice(0, 10)}`;
         // #price 같은 해시로 열면 렌더가 끝난 뒤 그 섹션으로 (높이가 바뀌므로 렌더 후에 해야 한다)
         const target = location.hash && document.getElementById(location.hash.slice(1));
-        if (target && target.classList.contains('dsec')) target.scrollIntoView();
+        if (back) window.scrollTo(0, back.y);   // 뒤로 왔으면 보던 행으로 (해시보다 먼저)
+        else if (target && target.classList.contains('dsec')) target.scrollIntoView();
       }
     }
 
@@ -269,5 +280,5 @@
     });
   }
 
-  window.Dash = { start, fmt, eok, signPct, ymText, esc, yearLabel, isImmature, cards, toneOf, chips, chart, bandDatasets, legendFilter, barColors, rankBars, monthLabel, histLabels, table, compare, cmpHTML, complexName, complexClick, getType, setType, isMobile };
+  window.Dash = { start, fmt, eok, won, signPct, ymText, esc, yearLabel, isImmature, cards, toneOf, chips, chart, bandDatasets, legendFilter, barColors, rankBars, monthLabel, histLabels, table, compare, cmpHTML, complexName, complexClick, getType, setType, isMobile };
 })();

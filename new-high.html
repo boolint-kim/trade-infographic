@@ -11,6 +11,11 @@
 <link rel="stylesheet" href="common.css">
 <link rel="stylesheet" href="dash.css">
 <script src="selfbanner-web.js" defer></script>
+<style>
+  /* 폰 폭 — 이전 최고가·상승폭 열을 접고 거래가 아래에 작게 쓴다(표가 옆으로 밀리지 않게) */
+  .nh-sub{display:none;font-weight:400}
+  @media(max-width:599px){ #nhTable .nh-wide{display:none} #nhTable .nh-sub{display:block} }
+</style>
 </head>
 <body>
 <div class="container">
@@ -64,9 +69,9 @@ function render(ctx) {
   D.table(document.getElementById('nhTable'), [
     { label: '계약일', cls: 'num faint', get: x => x.dt ? `${+x.dt.slice(5, 7)}.${+x.dt.slice(8, 10)}` : '' },
     { label: '단지', cls: 'name', get: x => D.complexName(ctx, x, x.f ? ` · ${D.esc(x.f)}층` : '') },
-    { label: '거래가', cls: 'num hi', get: x => D.eok(x.p) },
-    { label: '이전 최고가', cls: 'num', get: x => D.eok(x.ph) },
-    { label: '상승폭', cls: 'num', get: x => `+${x.pct.toFixed(1)}%` },
+    { label: '거래가', cls: 'num hi', get: x => `${D.won(x.p)}<div class="faint nh-sub">이전 ${D.won(x.ph)}<br>+${x.pct.toFixed(1)}%</div>` },
+    { label: '이전 최고가', cls: 'num nh-wide', get: x => D.won(x.ph) },
+    { label: '상승폭', cls: 'num nh-wide', get: x => `+${x.pct.toFixed(1)}%` },
   ], n.lists[f], '이 기간에 신고가 거래가 없습니다', x => D.complexClick(x));
   D.compare(ctx, 'nh', { color: ACCENT,
     title: mode => mode === 'sgg' ? `${data.sido.name} 시군구별 신고가 비율 — 어디가 뜨겁나` : '전국 시도별 신고가 비율',
