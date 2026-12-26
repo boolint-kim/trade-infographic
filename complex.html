@@ -63,6 +63,8 @@
   .pick-list a:hover{background:var(--row-hover)}
   .pick-list .faint{color:var(--text-faint);font-size:12px;white-space:nowrap}
   @media(max-width:700px){ .cx-bar{margin:0 -10px 12px;padding:8px 10px} }
+  /* 폰 폭 — 전환·증여 표가 옆으로 밀리지 않게 줄을 바꾼다 */
+  @media(max-width:599px){ #cvTable .tbl,#gfTable .tbl{font-size:12px} #cvTable th,#gfTable th,#gfTable td{white-space:normal;word-break:keep-all} #gfTable th,#gfTable td{padding:7px 4px} #gfTable .faint{display:block} }
   @media(max-width:599px){ .cx-head h1{font-size:20px} .hero-big{font-size:30px} }
   @media(min-width:600px){ .cx-std{grid-template-columns:minmax(0,1fr) minmax(0,1fr)} .cx-bar{gap:12px} #convert,#gift{max-width:720px;margin-left:auto;margin-right:auto} }
   #chartWrap{height:320px}
@@ -506,7 +508,8 @@
                 const r = it.raw.row;
                 return `${ymd(r.date)} · ${r.floor == null ? '-' : r.floor}층 · ${name} ${wolse ? `${won(r.deposit)}/${num1(r.rent)}` : won(it.raw.y)}`; } } } },
           scales: {
-            x: { type: 'linear', min: x0, max: x1, offset: false, grid: { color: chartTheme.grid() }, border: { display: false },
+            x: { type: 'linear', min: x0, max: x1, offset: false, grid: { color: chartTheme.grid(), offset: false },   // 막대가 섞이면 기본값이 세로선을 눈금 사이로 민다
+              border: { display: false },
               // 눈금은 1월(1년 창은 1·4·7·10월)에만
               afterBuildTicks: ax => { const t = []; for (let v = Math.ceil(x0 / step) * step; v < x1; v += step) t.push({ value: v }); ax.ticks = t; },
               ticks: { autoSkip: false, maxRotation: 0, callback: v => monthLabel(v) } },
@@ -524,7 +527,7 @@
           for (const l of labels) {
             const px = c.scales.x.getPixelForValue(l.p.x), py = c.scales.y.getPixelForValue(l.p.y), w = g.measureText(l.text).width;
             let tx = Math.max(a.left + 2, Math.min(a.right - w, px - w / 2)), ty = l.up ? py - 14 : py + 14;
-            if (!l.up && ty > yb - 6) { ty = py; tx = px + 9 + w > a.right ? px - 9 - w : px + 9; }   // 아래에 자리가 없으면 옆에
+            if (!l.up && ty > yb + 12) { ty = py; tx = px + 9 + w > a.right ? px - 9 - w : px + 9; }   // 아래에 자리가 없으면 옆에
             g.strokeText(l.text, tx, ty); g.fillStyle = l.color(); g.fillText(l.text, tx, ty);
           }
           g.restore();
