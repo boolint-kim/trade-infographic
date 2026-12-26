@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="dash.css">
 <script src="selfbanner-web.js" defer></script>
 <style>
-  :root{--accent:#6366f1;--accent-soft:#6366f122}
+  :root{--accent:#6366f1;--accent-soft:#6366f122;--nav-h:52px}
   .cx-head{text-align:left;margin-bottom:16px}
   .cx-head h1{font-size:24px;font-weight:800;margin-bottom:6px}
   .cx-head .where{font-size:13px;color:var(--text-muted);line-height:1.7}
@@ -25,8 +25,36 @@
   .cx-head .facts>span{font-size:12px;color:var(--text-muted);background:var(--card-bg);border:1px solid var(--border);border-radius:12px;padding:3px 9px}
   .cx-head .facts a{font-size:12px;font-weight:700;color:var(--accent);text-decoration:none;border:1px solid var(--accent);border-radius:12px;padding:3px 9px}
   .type-tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:10px;background:var(--accent-soft);color:var(--accent);vertical-align:4px;margin-left:6px}
-  .area-bar{margin-bottom:16px}
-  .area-bar .chips{gap:5px}
+  /* 기준 바 — 유형·면적. 헤드라인·차트·표가 모두 이 기준을 읽는다. 스크롤해도 위에 남는다 */
+  .cx-bar{position:sticky;top:0;z-index:20;background:var(--bg);display:flex;align-items:center;gap:8px;margin:0 -20px 14px;padding:8px 20px;border-bottom:1px solid var(--border)}
+  .seg{display:flex;flex:none;border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--card-bg)}
+  .seg button{font:inherit;font-size:14px;font-weight:700;padding:7px 14px;border:0;background:none;color:var(--text-muted);cursor:pointer}
+  .seg button.active{background:var(--accent);color:#fff}
+  .cx-bar select{font:inherit;font-size:14px;font-weight:700;color:var(--text);background:var(--card-bg);border:1px solid var(--border);border-radius:10px;padding:7px 10px;min-width:0;flex:0 1 200px;cursor:pointer}
+  /* 표준 블록 — 600px 이상이면 2단(헤드라인+차트 | 표) */
+  .cx-std{display:grid;grid-template-columns:minmax(0,1fr);column-gap:20px;align-items:start}
+  .cx-std>div{min-width:0}
+  .hero-lbl{font-size:13px;color:var(--text-muted);font-weight:600}
+  .hero-big{font-size:34px;font-weight:900;line-height:1.25;margin:2px 0 4px}
+  .hero-big.na{font-size:20px;color:var(--text-faint)}
+  .hero-row{font-size:13px;color:var(--text-muted);line-height:1.6}
+  .hero-row b{color:var(--text)}
+  .period{display:flex;align-items:center;gap:6px}
+  .period button.small{font-size:11px;padding:3px 8px;border-color:transparent;background:none}
+  .period button.small.active{background:var(--accent-soft)}
+  .chart-empty button{font:inherit;font-weight:700;color:var(--accent);background:none;border:0;cursor:pointer;text-decoration:underline}
+  .toggle{font-size:12px;color:var(--text-muted);display:flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap}
+  .cx-tbl{font-size:14px}
+  .cx-tbl td{padding:9px 6px}
+  .cx-tbl tr.row{cursor:pointer}
+  .cx-tbl tr.row:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+  .cx-tbl .arrow{display:inline-block;width:14px;color:var(--text-faint);font-size:10px;text-align:right}
+  .cx-tbl tr.row.open .arrow{transform:rotate(180deg);text-align:left}
+  .cx-tbl tr.row.open td{border-bottom:0}
+  .cx-tbl th{padding:7px 6px}
+  .cx-tbl tr.sub td{padding:0 6px 10px;font-size:12px;color:var(--text-muted);white-space:normal;line-height:1.6}
+  .cx-tbl tr.sub .tag-mini{margin:0 4px 0 0}
+  .cx-tbl tr:hover td{background:none}
   .more{display:block;margin:12px auto 0;font:inherit;font-size:13px;font-weight:700;color:var(--accent);background:none;border:1px solid var(--accent);border-radius:16px;padding:6px 18px;cursor:pointer}
   .tbl .cx{color:var(--text-faint);text-decoration:line-through}
   .tag-x{background:#ef444422;color:#ef4444}
@@ -34,7 +62,14 @@
   .pick-list a{display:flex;justify-content:space-between;gap:8px;padding:9px 6px;border-bottom:1px solid var(--border-soft);color:var(--text);text-decoration:none;font-size:14px}
   .pick-list a:hover{background:var(--row-hover)}
   .pick-list .faint{color:var(--text-faint);font-size:12px;white-space:nowrap}
-  @media(max-width:700px){ .cx-head h1{font-size:20px} }
+  @media(max-width:700px){ .cx-bar{margin:0 -10px 12px;padding:8px 10px} }
+  @media(max-width:599px){ .cx-head h1{font-size:20px} .hero-big{font-size:30px} }
+  @media(min-width:600px){ .cx-std{grid-template-columns:minmax(0,1fr) minmax(0,1fr)} .cx-bar{gap:12px} #convert,#gift{max-width:720px;margin-left:auto;margin-right:auto} }
+  #chartWrap{height:320px}
+  @media(max-height:519px){ #chartWrap{height:230px} }   /* 가로 폰 */
+  .src{font-size:11.5px;color:var(--text-faint);text-align:center;margin:-8px 0 20px}
+  /* dash.css 의 폰 규칙(700px)을 이 페이지에서는 600px 부터 넓은 화면으로 되돌린다 */
+  @media(min-width:600px) and (max-width:700px){ .cards{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))} .cx-std{column-gap:12px} }
 </style>
 </head>
 <body>
@@ -55,23 +90,38 @@
   <!-- 단지 상세 -->
   <div id="detail" style="display:none">
     <div class="cx-head" id="cxHead"></div>
-    <div class="area-bar" id="areaChips"></div>
+    <div class="cx-bar" id="cxBar"><div class="seg" id="typeSeg" role="group" aria-label="거래 유형"></div><select id="areaSel" aria-label="전용면적"></select></div>
 
-    <section class="dsec" id="summary" data-nav="요약">
-      <div class="dsec-head"><div><div class="dsec-title">최근 1년</div>
-        <div class="dsec-desc" id="sumDesc"></div></div></div>
-      <div class="dsec-body"><div class="cards" id="sumCards"></div><div class="note" id="sumNote"></div></div>
-    </section>
+    <!-- 표준 블록(실거래 표시 표준) — 헤드라인 → 차트 → 표. 전환·증여는 아래에 웹 전용으로 둔다 -->
+    <div class="cx-std">
+      <div>
+        <section class="dsec" id="summary" data-nav="요약">
+          <div class="hero-lbl" id="heroLbl"></div>
+          <div class="hero-big" id="heroBig"></div>
+          <div class="hero-row" id="heroRow"></div>
+          <div class="note" id="sumNote"></div>
+        </section>
 
-    <section class="dsec" id="chart" data-nav="가격 추이">
-      <div class="dsec-head"><div><div class="dsec-title">거래 가격</div>
-        <div class="dsec-desc">점 하나가 거래 한 건 · 매매와 전세 보증금을 같은 축에 · 해제된 거래는 회색 ×</div></div>
-        <div id="periodChips"></div></div>
-      <div class="dsec-body">
-        <div class="chart-wrap" style="height:340px"><canvas id="cxChart"></canvas></div>
-        <div class="note" id="chartNote"></div>
+        <section class="dsec" id="chart" data-nav="가격 추이">
+          <div class="dsec-head"><div class="dsec-title" id="chartTitle"></div>
+            <div class="period" id="periodChips"></div></div>
+          <div class="dsec-body">
+            <div class="chart-wrap" id="chartWrap"><canvas id="cxChart"></canvas></div>
+            <div class="hint chart-empty" id="chartEmpty" style="display:none"></div>
+            <div class="note" id="chartNote"></div>
+          </div>
+        </section>
       </div>
-    </section>
+
+      <section class="dsec" id="list" data-nav="거래 목록">
+        <div class="dsec-head"><div><div class="dsec-title" id="listTitle">거래 목록</div>
+          <div class="dsec-desc" id="listDesc"></div></div>
+          <label class="toggle" id="cancelToggle" style="display:none"><input type="checkbox" id="cancelChk"><span id="cancelLbl"></span></label></div>
+        <div class="dsec-body"><div id="listTable"></div><button class="more" id="listMore" type="button" style="display:none">더 보기</button><div class="note" id="listNote"></div></div>
+      </section>
+    </div>
+
+    <div class="src">국토교통부 실거래가 신고 기준 · 해제된 거래 제외</div>
 
     <section class="dsec" id="convert" data-nav="전월세 전환">
       <div class="dsec-head"><div><div class="dsec-title">전세 ↔ 월세 전환</div>
@@ -85,34 +135,35 @@
       <div class="dsec-body"><div class="cards" id="gfCards"></div><div id="gfTable"></div><div class="note" id="gfNote"></div></div>
     </section>
 
-    <section class="dsec" id="list" data-nav="거래 목록">
-      <div class="dsec-head"><div><div class="dsec-title">거래 목록</div>
-        <div class="dsec-desc" id="listDesc">최신순</div></div>
-        <div id="listChips"></div></div>
-      <div class="dsec-body"><div id="listTable"></div><button class="more" id="listMore" type="button" style="display:none">더 보기</button></div>
-    </section>
   </div>
 
   <div class="footer">데이터 출처: 국토교통부 실거래가 공개시스템 | <span id="genDate"></span><br>
   ※ 이 서비스는 개인 개발자가 운영하며 국토교통부 등 정부기관과 관련이 없고 정부를 대표하지 않습니다. 원자료: 공공데이터포털(data.go.kr) · 국토교통부 실거래가 공개시스템(rt.molit.go.kr)<br>
   ※ 공공데이터를 기반으로 제작되었으며 정확성·완전성을 보장하지 않습니다. 실거래 신고는 계약 후 30일 안에 들어오므로 최근 두 달은 집계 중입니다.<br>
-  집계(중앙값·전세가율 등)는 계약 해제된 거래를 제외합니다. 목록에는 해제 거래도 취소선으로 남겨 둡니다.</div>
+  집계(중앙값·전세가율 등)는 계약 해제된 거래를 제외합니다. 목록에서는 "해제 포함"을 켜면 취소선으로 보입니다.</div>
 </div>
 
 <script>
-// 단지 상세 — ?key=apt:11680-218 | ?pnu=<19자리> [&area=84(전용 반올림 ㎡)] [&tab=deal|jeonse|wolse]
-// 숫자 카드는 요약 조각(c/{key}/summary — 계산 정본 trade-collector)을 그대로 쓴다. 이 페이지는 행을 거르기만 한다
+// 단지 상세 — ?key=apt:11680-218 | ?pnu=<19자리> [&area=84(전용 반올림 ㎡)|all] [&tab=deal|jeonse|wolse]// 기준 바(유형·면적) 하나를 헤드라인·차트·표가 같이 읽는다 — 실거래 표시 표준(정본 ~/server/trade-serve/docs/display-standard.md)
+// 헤드라인 숫자는 요약 조각(c/{key}/summary — 계산 정본 trade-collector)을 그대로 쓴다. 이 페이지는 행을 거르기만 한다
+//   예외는 차트 선(월별 중앙값) — 그리기 전용이라 숫자로 적지 않는다
 (function () {
   const D = Dash, A = TradeApi;
   const q = new URLSearchParams(location.search);
-  const C_DEAL = '#6366f1', C_JEONSE = '#10b981';
-  const PAGE = 40;
+  const COLOR = { deal: '#6366f1', jeonse: '#10b981', wolse: '#f59e0b' };
+  const PAGE = 15, MORE = 40;   // 표 아래에 전환·증여가 이어지므로 처음에는 짧게
   // 만원 → "33억 4,000" / "8,500만" — 단지 상세는 억 단위 반올림(Dash.eok)으로는 거래끼리 구분이 안 된다. 차트 축만 eok
   const won = v => {
     if (v == null) return '-';
     const e = Math.floor(v / 10000), r = v % 10000;
     return e ? `${e}억${r ? ` ${D.fmt(r)}` : ''}` : `${D.fmt(r)}만`;
   };
+
+  // 월세는 중앙값이 77.5 처럼 나온다 — 소수 1자리까지
+  const num1 = v => (+(+v).toFixed(1)).toLocaleString('ko-KR');
+
+  // '2026-11-16' → '26.11.16'
+  const ymd = d => d.slice(2).replace(/-/g, '.');
 
   function fail(msg) {
     const box = document.getElementById('dashStatus');
@@ -122,8 +173,10 @@
     try { const p = new URLSearchParams(location.search); if (v == null || v === '') p.delete(k); else p.set(k, v);
       history.replaceState(null, '', `${location.pathname}?${p}${location.hash}`); } catch (e) { /* 부가 기능 */ }
   }
+  // 페이지를 옮겨도 이어 갈 파라미터
+  const KEEP = q.get('api') === 'local' ? '&api=local' : '';
   // 단지 링크 — 읍면동을 찾는 단서(sgg 또는 umd)를 같이 넘긴다(계약 §9)
-  const linkTo = (key, hint = {}) => `complex.html?key=${encodeURIComponent(key)}${hint.umd ? `&umd=${hint.umd}` : hint.sgg ? `&sgg=${hint.sgg}` : ''}${new URLSearchParams(location.search).get('api') === 'local' ? '&api=local' : ''}`;
+  const linkTo = (key, hint = {}) => `complex.html?key=${encodeURIComponent(key)}${hint.umd ? `&umd=${hint.umd}` : hint.sgg ? `&sgg=${hint.sgg}` : ''}${KEEP}`;
 
   // ─── 진입: key | pnu | 없음(고르기) ─────────────────────
   async function boot() {
@@ -206,7 +259,7 @@
     let full, sum, reg;
     try { [full, sum, reg] = await Promise.all([A.complex(key, hint), A.summary(key, hint), A.regionNames()]); }
     catch (e) { console.error(e); return fail('데이터 로딩 실패 — 잠시 뒤 다시 열어 주세요'); }
-    if (!full) return fail(`단지를 찾을 수 없습니다 — <a href="complex.html">다른 단지 찾기</a>`);
+    if (!full) return fail(`단지를 찾을 수 없습니다 — <a href="complex.html${KEEP.replace('&', '?')}">다른 단지 찾기</a>`);
 
     const cx = full.complex;
     if (cx.key && cx.key !== key) setParam('key', cx.key);   // 묶여 사라진 옛 키로 들어옴 — 주소를 새 키로(공유·즐겨찾기)
@@ -219,67 +272,88 @@
 
     head(cx, reg.sggName(cx.sgg));
 
-    // 면적 칩 — 요약의 면적 묶음(전용 반올림 ㎡). 첫 화면은 ?area= 또는 최근 1년 거래가 가장 많은 면적
-    const areaFacets = { all: '전체' };
-    const sorted = [...byArea].sort((a, b) => a.areaKey - b.areaKey);
-    for (const b of sorted) areaFacets[b.areaKey] = `${b.areaKey}㎡${b.form ? `(${b.form}형)` : ''}`;
-    const busiest = [...byArea].sort((a, b) => n12(b) - n12(a) || (b.deal ? b.deal.nAll : 0) - (a.deal ? a.deal.nAll : 0))[0];
-    let area = q.get('area') in areaFacets ? q.get('area') : (busiest ? String(busiest.areaKey) : 'all');
-
+    // 면적 — 요약의 면적 묶음(전용 반올림 ㎡). 기본은 ?area= → 국민 평형(defaultArea)
+    const areas = [...byArea].sort((a, b) => a.areaKey - b.areaKey);
+    const areaKeys = [...areas.map(b => String(b.areaKey)), 'all'];
+    // 링크가 준 면적은 거래가 없어도 그대로 둔다 — 다른 면적 값을 대신 보여 주지 않는다(표준 §4)
+    const asked = q.get('area'), missing = /^\d+$/.test(asked || '') && !areaKeys.includes(asked);
+    const def = defaultArea(areas);
+    const types = cx.type === 'right' ? { deal: '매매' } : { deal: '매매', jeonse: '전세', wolse: '월세' };
+    const st = {
+      area: missing || areaKeys.includes(asked) ? asked : (def ? String(def.areaKey) : 'all'),
+      tab: Object.keys(types).includes(q.get('tab')) ? q.get('tab') : 'deal',
+      period: 36, cancel: false, shown: PAGE,
+    };
     // 거래가 끊긴 단지(입주 끝난 분양권 등)는 3년 창이 비므로 전체로 시작
     const lastY = cx.lastDeal ? +cx.lastDeal.slice(0, 4) + (+cx.lastDeal.slice(5, 7)) / 12 : 0;
-    const asOfY = +full.asOf.slice(0, 4) + (+full.asOf.slice(4, 6)) / 12;
-    const st = { area, period: asOfY - lastY > 2.5 ? 'all' : '3', tab: ['deal', 'jeonse', 'wolse'].includes(q.get('tab')) ? q.get('tab') : 'deal', shown: PAGE };
-    const types = { deal: '매매', jeonse: '전세', wolse: '월세' };
-    if (cx.type === 'right') { delete types.jeonse; delete types.wolse; st.tab = 'deal'; }
+    if (+full.asOf.slice(0, 4) + (+full.asOf.slice(4, 6)) / 12 - lastY > 2.5) st.period = 0;
+
+    const areaSel = document.getElementById('areaSel');
+    areaSel.innerHTML = (missing ? `<option value="${asked}">전용 ${asked}㎡ (거래 없음)</option>` : '') + areas.map(b => `<option value="${b.areaKey}">전용 ${b.areaKey}㎡${b.form ? ` (${b.form}형)` : ''}</option>`).join('') + '<option value="all">전체 면적</option>';
+    areaSel.value = st.area;
+    areaSel.onchange = () => { st.area = areaSel.value; st.shown = PAGE; setParam('area', st.area); renderAll(); };
+    document.getElementById('cancelChk').onchange = e => { st.cancel = e.target.checked; st.shown = PAGE; table(); };
 
     function pick(list) { return st.area === 'all' ? list : list.filter(r => String(r.aKey) === st.area); }
-
-    function renderAll() {
-      chipRow('areaChips', areaFacets, st.area, k => { st.area = k; st.shown = PAGE; setParam('area', k === 'all' ? '' : k); renderAll(); });
-      const d = pick(deals), r = pick(rents);
-      cards(sum, cx, d);
-      convert();
-      gift(d);
-      chart(d, r);
-      table(d, r);
+    function areaOf() { return st.area === 'all' ? null : byArea.find(x => String(x.areaKey) === st.area); }
+    // 고른 유형·면적의 행 — 매매는 유효 거래만(해제 거래는 withCancel 일 때만). 날짜 오름차순
+    function selected(withCancel) {
+      if (st.tab === 'deal') return pick(deals).filter(r => withCancel || r.cancel == null);
+      return pick(rents).filter(r => st.tab === 'jeonse' ? !r.rent : r.rent > 0);
+    }
+    function inWindow(list, months) {
+      if (!months) return list;
+      const from = monthIndex(full.asOf) - months + 1;   // asOf 포함 N개월
+      return list.filter(r => monthIndex(r.date) >= from);
     }
 
-    function cards(sum, cx, d) {
-      const b = st.area === 'all' ? null : byArea.find(x => String(x.areaKey) === st.area);
-      const desc = document.getElementById('sumDesc');
-      const box = document.getElementById('sumCards');
-      const note = document.getElementById('sumNote');
-      const win = sum ? `${D.ymText(prevYm(sum.asOf, 11))}~${D.ymText(sum.asOf)}` : '';
-      if (!sum) { box.innerHTML = '<div class="pending">요약을 불러오지 못했습니다</div>'; return; }
-      if (!b) {
-        // 전체 — 면적이 섞이므로 금액 중앙값은 내지 않는다(면적을 고르면 나온다)
-        desc.textContent = `${win} · 면적이 섞여 있어 금액은 면적을 고르면 보입니다`;
-        D.cards(box, [
-          { label: '매매 거래', value: D.fmt(sum.totals.deals12m), unit: '건', sub: `전 기간 ${D.fmt(sum.totals.deals)}건 · 최근 ${sum.totals.lastDeal || '-'}` },
-          ...(cx.type === 'right' ? [] : [{ label: '전월세 거래', value: D.fmt(sum.totals.rents12m), unit: '건', sub: `전 기간 ${D.fmt(sum.totals.rents)}건` }]),
-          sum.newHigh ? { label: '역대 최고가', value: won(sum.newHigh.amount), sub: `${sum.newHigh.date} · ${sum.newHigh.area}㎡ · ${sum.newHigh.floor}층` } : { label: '역대 최고가', value: null },
-        ]);
+    function renderStd() {
+      chipRow('typeSeg', types, st.tab, k => { st.tab = k; st.shown = PAGE; setParam('tab', k === 'deal' ? '' : k); renderStd(); }, 'seg');
+      hero();
+      chart();
+      table();
+    }
+    function renderAll() { renderStd(); convert(); gift(pick(deals)); }
+
+    // 헤드라인 — 고른 유형의 12개월 중앙값 하나. 숫자는 요약 그대로(전세·월세의 최고·최저는 요약에 없어 내지 않는다)
+    function hero() {
+      const lbl = document.getElementById('heroLbl'), big = document.getElementById('heroBig'), row = document.getElementById('heroRow'), note = document.getElementById('sumNote');
+      const show = (text, parts, na) => {
+        big.textContent = text; big.classList.toggle('na', !!na);
+        row.innerHTML = [...parts, sum ? `${sum.asOf.slice(0, 4)}년 ${+sum.asOf.slice(4, 6)}월 기준` : ''].filter(Boolean).join(' · ');
+      };
+      const B = (label, v) => `${label}<b>${v}</b>`;
+      const name = types[st.tab], b = areaOf();
+      note.textContent = '';
+      lbl.textContent = `최근 12개월 ${name}${b ? ` 중앙 · 전용 ${+b.area.toFixed(2)}㎡${b.form ? `(${b.form}형)` : ''}` : st.area === 'all' ? ' · 전체 면적' : ` · 전용 ${st.area}㎡`}`;
+      if (!sum) return show('요약을 불러오지 못했습니다', [], true);
+      if (!b && st.area !== 'all') return show('이 면적 거래 없음', [], true);
+      if (!b) {   // 면적이 섞이므로 금액 중앙값은 내지 않는다
+        if (st.tab === 'deal') show(`${D.fmt(sum.totals.deals12m)}건`, ['금액은 면적을 고르면 보입니다']);
+        else show(`전월세 ${D.fmt(sum.totals.rents12m)}건`, ['금액은 면적을 고르면 보입니다']);
+      } else if (st.tab === 'deal') {
+        const x = b.deal || {}, last = (x.recent || [])[0];
+        if (x.n12) show(won(x.med12), [B('최고 ', won(x.max12)), B('최저 ', won(x.min12)), B('', `${x.n12}건`)]);
+        else show('12개월 매매 없음', last ? [`마지막 매매 ${last.date.slice(0, 7).replace('-', '.')} ${won(last.amount)}`] : [], true);
+      } else if (st.tab === 'jeonse') {
+        const x = b.jeonse || {};
+        if (x.n12) show(won(x.med12), [b.jeonseRatio == null ? '' : B('전세가율 ', `${b.jeonseRatio}%`), B('', `${x.n12}건`)]);
+        else show('12개월 전세 없음', [], true);
       } else {
-        desc.textContent = `${win} · 전용 ${+b.area.toFixed(2)}㎡ 기준 · 신고 중인 최근 두 달 포함`;
-        const dl = b.deal || {}, js = b.jeonse || {}, ws = b.wolse || {};
-        const valid = d.filter(r => r.cancel == null);
-        const top = valid.reduce((m, r) => (!m || r.amount > m.amount ? r : m), null);
-        const list = [
-          { label: '매매 중앙값', value: dl.n12 ? won(dl.med12) : null, sub: dl.n12 ? `${dl.n12}건 · ${won(dl.min12)} ~ ${won(dl.max12)}` : '최근 1년 거래 없음' },
-        ];
-        if (cx.type !== 'right') list.push(
-          { label: '전세 중앙값', value: js.n12 ? won(js.med12) : null, sub: js.n12 ? `${js.n12}건 · 전세가율 ${b.jeonseRatio == null ? '표본 부족' : b.jeonseRatio + '%'}` : '최근 1년 거래 없음' },
-          { label: '월세 중앙값', value: ws.n12 ? `${won(ws.dep12)} / ${D.fmt(ws.rent12)}` : null, sub: ws.n12 ? `${ws.n12}건 · 보증금 / 월세(만원) · 전환율 ${b.convRate == null ? '표본 부족' : b.convRate + '%'}` : '최근 1년 거래 없음' },
-        );
-        list.push({ label: '이 면적 최고가', value: top ? won(top.amount) : null, sub: top ? `${top.date} · ${top.floor}층` : '거래 없음' });
-        D.cards(box, list);
+        const x = b.wolse || {};
+        if (x.n12) show(`월 ${num1(x.rent12)}만`, [B('보증금 중앙 ', won(x.dep12)), B('', `${x.n12}건`)]);
+        else show('12개월 월세 없음', [], true);
       }
       const extra = [];
-      if (sum.cancel12m) extra.push(`최근 1년 해제 신고 ${sum.cancel12m}건(단지 전체)`);
-      if (sum.corp12m) extra.push(`법인 거래 비율 ${sum.corp12m}%`);
-      if (b && b.yieldRate != null) extra.push(`월세 수익률 ${b.yieldRate}%`);
-      note.innerHTML = [...extra, '중앙값·전세가율·전환율은 해제 거래를 뺀 같은 면적 기준'].map(D.esc).join(' · ');
+      if (st.tab === 'deal') {
+        const top = selected().reduce((m, r) => (!m || r.amount > m.amount ? r : m), null);
+        if (top) extra.push(`${b ? '이 면적 ' : ''}역대 최고 ${won(top.amount)}(${ymd(top.date)}${b ? '' : `, ${+top.area.toFixed(2)}㎡`}, ${top.floor}층)`);
+        if (sum.cancel12m) extra.push(`최근 1년 해제 신고 ${sum.cancel12m}건(단지 전체)`);
+        if (sum.corp12m) extra.push(`법인 거래 비율 ${sum.corp12m}%`);
+      }
+      if (b && st.tab === 'wolse' && b.convRate != null) extra.push(`전월세 전환율 ${b.convRate}%`);
+      if (b && st.tab === 'wolse' && b.yieldRate != null) extra.push(`월세 수익률 ${b.yieldRate}%`);
+      note.textContent = extra.join(' · ');
     }
 
     // 전월세 전환 — JunseWolse 정본(calc-kr public/junsewolse.js). 전세 중앙값을 보증금 단계별 월세로, 이 면적의 시장 전환율과 법정 상한(기준금리+2%p) 두 줄
@@ -338,7 +412,7 @@
       note.textContent = '';
       if (!b) {
         desc.textContent = '시가 = 같은 면적의 최근 거래(유사매매사례)'; box.innerHTML = '';
-        tbl.innerHTML = '<div class="hint">위에서 면적을 고르면 그 면적의 최근 거래로 계산합니다</div>'; return;
+        tbl.innerHTML = `<div class="hint">${st.area === 'all' ? '위에서 면적을 고르면 그 면적의 최근 거래로 계산합니다' : '이 면적은 거래가 없습니다'}</div>`; return;
       }
       const now = new Date(), from = new Date(now.getFullYear(), now.getMonth() - 6, now.getDate());
       const fromStr = `${from.getFullYear()}-${String(from.getMonth() + 1).padStart(2, '0')}-${String(from.getDate()).padStart(2, '0')}`;
@@ -372,100 +446,153 @@
         + (cx.type === 'office' ? ' · 오피스텔은 4.0%' : '') + ' · 실제 유사매매사례는 면적·공시가격 차이 5% 이내 등 조건이 더 있고, 평가기준일 뒤 3개월 안 거래도 포함됩니다. 정확한 신고는 세무 상담을 받으세요';
     }
 
-    // 산점도 — x = 연도(소수), 날짜 어댑터 없이 linear 축
-    function chart(d, r) {
-      const periods = { 1: '1년', 3: '3년', 5: '5년', all: '전체' };
-      chipRow('periodChips', periods, st.period, k => { st.period = k; chart(pick(deals), pick(rents)); });
-      const lastYm = full.asOf;
-      const end = +lastYm.slice(0, 4) + (+lastYm.slice(4, 6)) / 12;
-      const from = st.period === 'all' ? -Infinity : end - +st.period;
-      const xOf = date => +date.slice(0, 4) + (+date.slice(5, 7) - 1) / 12 + (+date.slice(8, 10) - 1) / 365;
-      const pt = row => ({ x: xOf(row.date), y: row.amount != null ? row.amount : row.deposit, row });
-      const inP = p => p.x >= from;
-      const valid = d.filter(x => x.cancel == null).map(pt).filter(inP);
-      const cancel = d.filter(x => x.cancel != null).map(pt).filter(inP);
-      const jeonse = r.filter(x => !x.rent).map(pt).filter(inP);
-      const rad = D.isMobile ? 2.5 : 3;
-      const ds = [
-        { label: `매매 ${valid.length}건`, data: valid, backgroundColor: C_DEAL + 'bb', borderColor: C_DEAL, pointRadius: rad },
-      ];
-      if (cx.type !== 'right') ds.push({ label: `전세 ${jeonse.length}건`, data: jeonse, backgroundColor: C_JEONSE + '88', borderColor: C_JEONSE, pointRadius: rad });
-      if (cancel.length) ds.push({ label: `해제 ${cancel.length}건`, data: cancel, pointStyle: 'crossRot', borderColor: chartTheme.axis(), backgroundColor: chartTheme.axis(), pointRadius: rad + 2, borderWidth: 1.5 });
-      // 전체 기간은 데이터 범위로 — 거래가 끊긴 단지가 오늘까지 늘어나 왼쪽에 몰리지 않게
-      const xs = ds.flatMap(s => s.data.map(p => p.x));
-      const xMin = Number.isFinite(from) ? from : Math.min(...xs, end - 1);
-      const xMax = Number.isFinite(from) || !xs.length ? end : Math.ceil(Math.max(...xs) * 4) / 4;
+    // 차트 — 고른 유형 하나. 점 = 거래, 선 = 월별 중앙값(유효 거래), 최고·최저 라벨, 마지막 거래 고리, 아래 거래량 막대
+    //   x 축은 월 번호(연*12 + 월-1, 그 달 안의 날짜는 소수) — 임장 앱 TradeSeries 와 같다
+    function chart() {
+      const all = selected(), n3 = inWindow(all, 36).length, pts = inWindow(all, st.period);
+      const box = document.getElementById('periodChips');
+      const setPeriod = p => { st.period = p; chart(); };
+      // "전체" 는 3년보다 오래된 거래가 있을 때만 — 고른 채면 그대로 둔다
+      chipRow('periodChips', { 12: '1년', 36: '3년', ...(all.length > n3 || !st.period ? { 0: '전체' } : {}) }, st.period, k => setPeriod(+k), 'period chips', ['12', '36', '0']);
+      const allBtn = [...box.children].find(x => x.textContent === '전체');
+      if (allBtn) allBtn.classList.add('small');
+
+      const name = types[st.tab], wolse = st.tab === 'wolse', mixed = st.area === 'all' && byArea.length > 1;
+      document.getElementById('chartTitle').textContent = `${name} 실거래가`;
+      const wrap = document.getElementById('chartWrap'), empty = document.getElementById('chartEmpty'), note = document.getElementById('chartNote');
+      wrap.style.display = pts.length ? '' : 'none';
+      empty.style.display = pts.length ? 'none' : '';
+      if (!pts.length) {
+        note.textContent = '';
+        const wider = st.period === 12 && n3 ? 36 : st.period && all.length ? 0 : null;
+        empty.innerHTML = `${st.period ? `최근 ${st.period / 12}년에 ` : ''}${name} 신고가 없습니다${wider == null ? '' : ` · <button type="button">${wider ? '3년' : '전체'} 보기</button>`}`;
+        if (wider != null) empty.querySelector('button').onclick = () => setPeriod(wider);
+        return;
+      }
+      const val = r => st.tab === 'deal' ? r.amount : wolse ? r.rent : r.deposit;
+      const money = wolse ? v => `${num1(v)}만` : won;
+      const data = pts.map(r => ({ x: monthX(r.date), y: val(r), row: r }));
+      const by = new Map();
+      for (const p of data) { const k = monthIndex(p.row.date); if (!by.has(k)) by.set(k, []); by.get(k).push(p.y); }
+      const months = [...by].sort((a, b) => a[0] - b[0]).map(([k, v]) => ({ k, n: v.length, med: quantile(v.sort((a, b) => a - b), 0.5) }));
+      const hi = data.reduce((m, p) => p.y > m.y ? p : m), lo = data.reduce((m, p) => p.y < m.y ? p : m), last = data[data.length - 1];
+
+      const maxN = Math.max(...months.map(m => m.n));
+      const x1 = monthIndex(full.asOf) + 1;
+      const x0 = Math.min(st.period ? x1 - st.period : Math.floor(data[0].x), x1 - 12);
+      const range = x1 - x0, step = range <= 13 ? 3 : 12 * Math.max(1, Math.ceil(range / 12 / 5));
+      const [y0, yStep, y1] = niceAxis(lo.y, hi.y);
+      const color = COLOR[st.tab], C_HI = '#ef4444', axis = chartTheme.axis();
+      const barW = Math.max(1.5, Math.min(16, (wrap.clientWidth - 60) / range * 0.6));
+      const mark = (p, c, r) => ({ type: 'scatter', label: '', yAxisID: 'y', clip: false, data: [p], pointRadius: r, pointHoverRadius: r, backgroundColor: c, borderColor: c, order: 0 });
+      const marks = data.length > 1 ? [mark(hi, C_HI, 4), ...(lo.y < hi.y ? [mark(lo, axis, 4)] : [])] : [];
+      const labels = data.length > 1 ? [{ p: hi, text: `최고 ${money(hi.y)}`, color: () => C_HI, up: true }, ...(lo.y < hi.y ? [{ p: lo, text: `최저 ${money(lo.y)}`, color: () => chartTheme.axis(), up: false }] : [])] : [];
+      const immature = monthIndex(full.asOf) - 1;   // 최근 두 달 — 신고가 덜 들어와 막대를 옅게
+
       D.chart('cxChart', {
         type: 'scatter',
-        data: { datasets: ds },
-        options: { responsive: true, maintainAspectRatio: false, animation: false,
-          plugins: { legend: { position: 'top' },
-            tooltip: { callbacks: { label: it => { const w = it.raw.row;
-              return `${w.date} · ${+w.area.toFixed(2)}㎡ · ${w.floor}층 · ${won(it.raw.y)}${w.cancel ? ' (해제)' : ''}`; } } } },
+        data: { datasets: [
+          { label: 'dot', yAxisID: 'y', data, backgroundColor: color + '60', borderColor: 'transparent', pointRadius: D.isMobile ? 3 : 3.5, pointHitRadius: 8, order: 3 },
+          ...(mixed || months.length < 2 ? [] : [{ type: 'line', label: 'med', yAxisID: 'y', data: months.map(m => ({ x: m.k + 0.5, y: m.med })), borderColor: color, borderWidth: 2.5, pointRadius: 0, pointHitRadius: 0, pointHoverRadius: 0, tension: 0, order: 2 }]),
+          ...marks,
+          { type: 'scatter', label: '', yAxisID: 'y', clip: false, data: [last], pointRadius: 5.5, pointHoverRadius: 5.5, borderWidth: 3, borderColor: color, backgroundColor: chartTheme.pointBorder(), order: 1 },
+          { type: 'bar', label: 'vol', yAxisID: 'v', data: months.map(m => ({ x: m.k + 0.5, y: m.n, k: m.k })), barThickness: barW, grouped: false, order: 4,
+            backgroundColor: months.map(m => m.k >= immature ? chartTheme.muted() : axis + '99') },
+        ] },
+        options: { responsive: true, maintainAspectRatio: false, animation: false, layout: { padding: { top: 18, right: 8 } },
+          plugins: { legend: { display: false },
+            tooltip: { displayColors: false, filter: it => it.dataset.label === 'dot' || it.dataset.label === 'vol',
+              callbacks: { title: () => '', label: it => {
+                if (it.dataset.label === 'vol') return `${monthLabel(it.raw.k)} · ${it.raw.y}건`;
+                const r = it.raw.row;
+                return `${ymd(r.date)} · ${st.area === 'all' ? `${+r.area.toFixed(2)}㎡ · ` : ''}${r.floor == null ? '-' : r.floor}층 · ${name} ${wolse ? `${won(r.deposit)}/${num1(r.rent)}` : won(it.raw.y)}`; } } } },
           scales: {
-            x: { type: 'linear', min: Math.floor(xMin * 4) / 4, max: xMax,
-              // 눈금은 직접 만든다 — 자동 눈금은 min(분기 단위)에서 출발해 정수 연도를 빼먹는다
-              afterBuildTicks: ax => {
-                const step = st.period === '1' ? 0.25 : (ax.max - ax.min > 8 ? 2 : 1), t = [];
-                for (let v = Math.ceil(ax.min / step - 1e-9) * step; v <= ax.max + 1e-9; v += step) t.push({ value: +v.toFixed(2) });
-                ax.ticks = t;
-              },
-              ticks: { autoSkip: false, callback: v => st.period === '1' ? `${String(Math.floor(v)).slice(2)}.${String(Math.round((v % 1) * 12) + 1).padStart(2, '0')}` : v },
-              grid: { color: chartTheme.grid() } },
-            y: { ticks: { callback: v => v >= 10000 ? `${+(v / 10000).toFixed(2)}억` : `${D.fmt(v)}만` }, grid: { color: chartTheme.grid() } } } },
+            x: { type: 'linear', min: x0, max: x1, offset: false, grid: { color: chartTheme.grid() }, border: { display: false },
+              // 눈금은 1월(1년 창은 1·4·7·10월)에만
+              afterBuildTicks: ax => { const t = []; for (let v = Math.ceil(x0 / step) * step; v < x1; v += step) t.push({ value: v }); ax.ticks = t; },
+              ticks: { autoSkip: false, maxRotation: 0, callback: v => monthLabel(v) } },
+            // 같은 stack 은 먼저 적은 축이 아래 — 거래량(v)을 값(y)보다 앞에 둔다. 왼쪽 여백은 저절로 맞는다.
+            //   첫 축이 기본 축이 되므로 데이터셋마다 yAxisID 를 꼭 적는다(빠지면 점이 조용히 사라진다)
+            v: { type: 'linear', stack: 's', stackWeight: 1, min: 0, max: maxN * 1.7, grid: { display: false }, border: { display: false },
+              afterBuildTicks: ax => { ax.ticks = [{ value: maxN }]; }, ticks: { callback: v => `${v}건` } },
+            y: { type: 'linear', stack: 's', stackWeight: 5, min: y0, max: y1, grid: { color: chartTheme.grid() }, border: { display: false },
+              ticks: { stepSize: yStep, callback: v => wolse ? `${num1(v)}만` : v >= 10000 ? `${+(v / 10000).toFixed(2)}억` : `${D.fmt(v)}만` } } } },
+        plugins: [{ id: 'hilo', afterDatasetsDraw(c) {
+          const g = c.ctx, a = c.chartArea, yb = c.scales.y.bottom;
+          g.save();
+          g.font = `700 ${D.isMobile ? 11 : 12}px 'Apple SD Gothic Neo','Malgun Gothic',sans-serif`;
+          g.textBaseline = 'middle'; g.lineWidth = 3; g.lineJoin = 'round'; g.strokeStyle = chartTheme.pointBorder();
+          for (const l of labels) {
+            const px = c.scales.x.getPixelForValue(l.p.x), py = c.scales.y.getPixelForValue(l.p.y), w = g.measureText(l.text).width;
+            let tx = Math.max(a.left + 2, Math.min(a.right - w, px - w / 2)), ty = l.up ? py - 14 : py + 14;
+            if (!l.up && ty > yb - 6) { ty = py; tx = px + 9 + w > a.right ? px - 9 - w : px + 9; }   // 아래에 자리가 없으면 옆에
+            g.strokeText(l.text, tx, ty); g.fillStyle = l.color(); g.fillText(l.text, tx, ty);
+          }
+          g.restore();
+        } }],
       });
-      const wolseN = r.filter(x => x.rent > 0).length;
-      document.getElementById('chartNote').innerHTML = [
-        st.area === 'all' && byArea.length > 1 ? '면적이 섞여 있습니다 — 위에서 면적을 고르면 비교가 쉽습니다' : '',
-        wolseN ? `월세 ${D.fmt(wolseN)}건은 보증금만으로는 비교가 안 돼 점에서 뺐습니다(목록의 월세 탭)` : '',
-        '최근 두 달은 신고가 다 들어오지 않았습니다',
-      ].filter(Boolean).map(D.esc).join(' · ');
+      note.textContent = [
+        `${st.period ? `최근 ${st.period / 12}년` : '전체 기간'} ${D.fmt(pts.length)}건`,
+        mixed ? '면적이 섞여 있어 중앙값 선은 그리지 않습니다' : '점 하나 = 거래 하나 · 선 = 월별 중앙값',
+        `막대 = 월 거래량${st.period || last.x >= immature ? '(최근 두 달은 신고 중)' : ''}`,
+        wolse ? '월세 금액 기준(보증금은 점을 누르면 보입니다)' : '',
+      ].filter(Boolean).join(' · ');
     }
 
-    function table(d, r) {
-      chipRow('listChips', types, st.tab, k => { st.tab = k; st.shown = PAGE; setParam('tab', k === 'deal' ? '' : k); table(pick(deals), pick(rents)); });
-      const showArea = st.area === 'all';
+    // 표 — 계약일 | 층 | 가격 3열. 중개보수·취득세·비고는 행을 눌러 펼친다(표준 §2.3)
+    function table() {
       // 중개보수 상한 — RealEstateCal 정본(calc-kr public/brokerage.js). 분양권은 거래가액 기준(계약금·중도금·프리미엄)이 달라 빼고, 오피스텔은 주거용 요율
       const feeObj = window.Calc && Calc.brokerage ? ({ apt: '주택', office: '오피스텔' })[cx.type] : null;
       // 취득세 — AcqTax 정본(calc-kr public/acqtax.js). 아파트 1주택 매매(조정 여부 무관), 오피스텔 4.6%. 분양권은 취득이 입주 때라 뺀다
       const acqOn = !!(window.Calc && Calc.acqtax) && (cx.type === 'apt' || cx.type === 'office');
       const acqText = x => { const t = Calc.acqtax.dealTax(cx.type, x.amount, x.area); return t ? won(Math.round(t.tax / 10000)) : ''; };
-      let list, cols;
-      const base = [
-        { label: '계약일', get: x => x.date },
-        ...(showArea ? [{ label: '전용', cls: 'num', get: x => `${+x.area.toFixed(2)}㎡` }] : []),
-        { label: '층', cls: 'num', get: x => x.floor == null ? '-' : x.floor },
-      ];
-      if (st.tab === 'deal') {
-        list = d;
-        cols = [...base,
-          { label: '거래가', cls: 'num', get: x => x.cancel ? `<span class="cx">${won(x.amount)}</span>` : `<b>${won(x.amount)}</b>` },
-          ...(feeObj ? [{ label: '중개보수', cls: 'num', get: x => x.cancel ? '' : `<span class="faint">${feeText(feeObj, '매매', x.amount, 0)}</span>` }] : []),
-          ...(acqOn ? [{ label: '취득세', cls: 'num', get: x => x.cancel ? '' : `<span class="faint">${acqText(x)}</span>` }] : []),
-          { label: '비고', get: x => dealNote(x) }];
-      } else {
-        list = r.filter(x => st.tab === 'jeonse' ? !x.rent : x.rent > 0);
-        cols = [...base,
-          { label: st.tab === 'jeonse' ? '보증금' : '보증금 / 월세', cls: 'num', get: x => `<b>${won(x.deposit)}${x.rent ? ` / ${D.fmt(x.rent)}` : ''}</b>` },
-          ...(feeObj ? [{ label: '중개보수', cls: 'num', get: x => `<span class="faint">${feeText(feeObj, x.rent ? '월세' : '전세', x.deposit, x.rent || 0)}</span>` }] : []),
-          { label: '구분', get: x => D.esc(x.contractType || '-') },
-          { label: '종전', cls: 'num', get: x => x.preDeposit == null ? '' : `${won(x.preDeposit)}${x.preRent ? ` / ${D.fmt(x.preRent)}` : ''}` },
-          { label: '계약기간', get: x => `<span class="faint">${D.esc(x.term || '')}</span>` }];
-      }
-      list = [...list].reverse();   // 행은 날짜 오름차순으로 온다(계약 §3.3)
-      document.getElementById('listDesc').textContent = `최신순 · ${D.fmt(list.length)}건${st.tab === 'deal' ? ' · 취소선 = 계약 해제' : ''}`
-        + (feeObj ? ` · 중개보수 = 법정 상한(부가세 별도${feeObj === '오피스텔' ? ', 주거용 오피스텔 기준' : ''}, 실제는 협의)` : '')
-        + (acqOn && st.tab === 'deal' ? (cx.type === 'office' ? ' · 취득세 = 4.6%(오피스텔은 주택 수와 무관)' : ' · 취득세 = 1주택 매매 기준(지방교육세·농특세 포함, 다주택·법인은 다름)') : '');
-      D.table(document.getElementById('listTable'), cols, list.slice(0, st.shown), '거래가 없습니다');
+      const isDeal = st.tab === 'deal', showArea = st.area === 'all';
+      const nCancel = isDeal ? selected(true).length - selected().length : 0;
+      document.getElementById('cancelToggle').style.display = nCancel ? '' : 'none';
+      document.getElementById('cancelChk').checked = st.cancel;
+      document.getElementById('cancelLbl').textContent = `해제 포함(${D.fmt(nCancel)})`;
+      const list = selected(st.cancel).reverse();   // 행은 날짜 오름차순으로 온다(계약 §3.3)
+
+      const price = x => {
+        if (isDeal) return x.cancel != null ? `<span class="cx">${won(x.amount)}</span>` : `<b>${won(x.amount)}</b>`;
+        return `${x.contractType && x.contractType !== '신규' ? `<span class="tag-mini">${D.esc(x.contractType)}</span> ` : ''}<b>${won(x.deposit)}${x.rent ? `/${num1(x.rent)}` : ''}</b>`;
+      };
+      const sub = x => {
+        const t = [], tags = isDeal ? dealNote(x) : '';
+        if (isDeal && x.cancel == null) {
+          if (feeObj) t.push(`중개보수 ${feeText(feeObj, '매매', x.amount, 0)}`);
+          if (acqOn) t.push(`취득세 ${acqText(x)}`);
+        } else if (!isDeal) {
+          if (x.contractType) t.push(`${D.esc(x.contractType)} 계약`);
+          if (x.preDeposit || x.preRent) t.push(`종전 ${won(x.preDeposit)}${x.preRent ? `/${num1(x.preRent)}` : ''}`);
+          if (x.term) t.push(D.esc(x.term));
+          if (feeObj) t.push(`중개보수 ${feeText(feeObj, x.rent ? '월세' : '전세', x.deposit, x.rent || 0)}`);
+        }
+        return tags + t.join(' · ');
+      };
+      const span = showArea ? 4 : 3, box = document.getElementById('listTable');
+      document.getElementById('listTitle').textContent = `${types[st.tab]} 거래 목록`;
+      document.getElementById('listDesc').textContent = `전체 ${D.fmt(list.length)}건 · 최근순 · 행을 누르면 자세히`;
+      box.innerHTML = !list.length ? '<div class="pending">거래가 없습니다</div>'
+        : `<table class="tbl cx-tbl"><thead><tr><th>계약일</th>${showArea ? '<th class="num">전용</th>' : ''}<th class="num">층</th><th class="num">${isDeal ? '거래가' : st.tab === 'jeonse' ? '보증금' : '보증금/월세'}</th></tr></thead><tbody>${
+          list.slice(0, st.shown).map(x => `<tr class="row" tabindex="0" aria-expanded="false"><td>${ymd(x.date)}</td>${showArea ? `<td class="num">${+x.area.toFixed(2)}㎡</td>` : ''}<td class="num">${x.floor == null ? '-' : x.floor}</td><td class="num">${price(x)}<span class="arrow">▼</span></td></tr><tr class="sub" hidden><td colspan="${span}">${sub(x) || '추가 정보가 없습니다'}</td></tr>`).join('')
+        }</tbody></table>`;
+      const toggle = tr => { const on = !tr.classList.contains('open'); tr.classList.toggle('open', on); tr.setAttribute('aria-expanded', on); tr.nextElementSibling.hidden = !on; };
+      box.onclick = e => { const tr = e.target.closest('tr.row'); if (tr) toggle(tr); };
+      box.onkeydown = e => { const tr = e.target.closest('tr.row'); if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(tr); } };
+      document.getElementById('listNote').textContent = [
+        feeObj ? `중개보수 = 법정 상한(부가세 별도${feeObj === '오피스텔' ? ', 주거용 오피스텔 기준' : ''}, 실제는 협의)` : '',
+        acqOn && isDeal ? (cx.type === 'office' ? '취득세 = 4.6%(오피스텔은 주택 수와 무관)' : '취득세 = 1주택 매매 기준(지방교육세·농특세 포함, 다주택·법인은 다름)') : '',
+      ].filter(Boolean).join(' · ');
       const more = document.getElementById('listMore');
       more.style.display = list.length > st.shown ? 'block' : 'none';
       more.textContent = `더 보기 (${D.fmt(list.length - st.shown)}건 남음)`;
-      more.onclick = () => { st.shown += PAGE * 2; table(pick(deals), pick(rents)); };
+      more.onclick = () => { st.shown += MORE; table(); };
     }
 
     function dealNote(x) {
       const t = [];
-      if (x.cancel) t.push(`<span class="tag-mini tag-x">해제 ${D.esc(x.cancel)}</span>`);
+      if (x.cancel != null) t.push(`<span class="tag-mini tag-x">해제 ${D.esc(x.cancel)}</span>`);
       if (x.ownership) t.push(`<span class="tag-mini">${D.esc(x.ownership)}</span>`);
       if (x.dealing === '직거래') t.push('<span class="tag-mini">직거래</span>');
       if (x.seller === '법인' || x.buyer === '법인') t.push(`<span class="tag-mini">법인 ${x.seller === '법인' ? '매도' : '매수'}</span>`);
@@ -511,18 +638,40 @@
 
   // 원 → "1,201만" (만원 미만 반올림)
   const feeText = (obj, trade, p1, p2) => p1 == null ? '' : won(Math.round(Calc.brokerage.fee(obj, trade, p1, p2) / 10000));
-  const n12 = b => (b.deal ? b.deal.n12 : 0) + (b.jeonse ? b.jeonse.n12 : 0) + (b.wolse ? b.wolse.n12 : 0);
-  function prevYm(ym, k) {
-    let y = +ym.slice(0, 4), m = +ym.slice(4, 6) - k;
-    while (m < 1) { m += 12; y--; }
-    return `${y}${String(m).padStart(2, '0')}`;
+  // 기본 면적(국민 평형, 2026-12-26 사용자 결정) — 84형 → 59형 → 최근 12개월 매매가 가장 많은 면적. 같으면 전 기간 매매가 많은 것(임장 앱 Summary.defaultAreaIndex 와 같다)
+  function defaultArea(areas) {
+    const n = (b, k) => (b.deal && b.deal[k]) || 0;
+    const busiest = list => list.reduce((m, b) => !m || n(b, 'n12') > n(m, 'n12') || (n(b, 'n12') === n(m, 'n12') && n(b, 'nAll') > n(m, 'nAll')) ? b : m, null);
+    return busiest(areas.filter(b => b.form === '84')) || busiest(areas.filter(b => b.form === '59')) || busiest(areas);
+  }
+  // trade-collector lib/stats.js quantile 과 같은 식(정렬된 배열, 선형 보간)
+  function quantile(s, p) {
+    const i = (s.length - 1) * p, lo = Math.floor(i), hi = Math.ceil(i);
+    return lo === hi ? s[lo] : s[lo] + (s[hi] - s[lo]) * (i - lo);
+  }
+  // '2026-10-06' · '202610' → 월 번호(2026*12+9). monthX 는 그 달 안의 위치까지
+  const monthIndex = d => { const t = d.replace(/-/g, ''); return +t.slice(0, 4) * 12 + +t.slice(4, 6) - 1; };
+  const monthX = d => monthIndex(d) + (+d.slice(8, 10) - 1) / new Date(+d.slice(0, 4), +d.slice(5, 7), 0).getDate();
+  const monthLabel = v => `${Math.floor(v / 12)}.${String(v % 12 + 1).padStart(2, '0')}`;
+  // y 축 — 1·2·2.5·5 × 10^k 단계로 덮는 [아래, 간격, 위](임장 앱 TradeSeries.niceAxis 와 같다)
+  function niceAxis(lo, hi) {
+    const raw = Math.max(hi - lo, Math.max(1, lo) * 0.04) / 4, pow = 10 ** Math.floor(Math.log10(raw));
+    const st = Math.max(1, Math.round([1, 2, 2.5, 5, 10].find(k => k * pow >= raw) * pow));
+    let y0 = Math.max(0, Math.floor(lo / st) * st), y1 = Math.ceil(hi / st) * st;
+    if (y1 <= y0) y1 = y0 + st;
+    if (y0 === lo && y0 >= st) y0 -= st;
+    if (y1 === hi) y1 += st;
+    if ((y1 - y0) / st < 3) { if (y0 >= st) y0 -= st; y1 += st; }
+    return [y0, st, y1];
   }
   // 칩 한 줄 — 고른 값은 호출 쪽(st)이 들고 있는다(Dash.chips 는 첫 키를 기본으로 잡아 ?area= 첫 값을 못 심는다)
-  function chipRow(id, facets, cur, onPick) {
+  //   order = 보일 순서(숫자 키는 객체에서 순서가 바뀐다)
+  function chipRow(id, facets, cur, onPick, cls = 'chips', order = Object.keys(facets)) {
     const box = document.getElementById(id);
-    box.classList.add('chips');
+    box.className = cls;
     box.innerHTML = '';
-    for (const [k, label] of Object.entries(facets)) {
+    for (const k of order.filter(x => x in facets)) {
+      const label = facets[k];
       const b = document.createElement('button');
       b.type = 'button';
       b.textContent = label;
