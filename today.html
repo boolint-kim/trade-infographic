@@ -11,6 +11,10 @@
 <link rel="stylesheet" href="common.css">
 <link rel="stylesheet" href="dash.css">
 <script src="selfbanner-web.js" defer></script>
+<style>
+  /* 폰 폭 — 월세는 보증금 아래에 월세를 써서 계약일이 잘리지 않게 */
+  @media(max-width:599px){ .td-rent{display:block} }
+</style>
 </head>
 <body>
 <div class="container">
@@ -75,7 +79,7 @@ let CTX = null;
 function paintTabs() { document.querySelectorAll('#typeTabs button').forEach(b => b.classList.toggle('active', b.dataset.k === TYPE)); }
 
 // 금액 칸 — 매매 거래가 / 전세 보증금 / 월세 보증금·월세
-const money = x => TYPE === 'deal' ? D.eok(x.p) : TYPE === 'jeonse' ? D.eok(x.dep) : `${D.eok(x.dep)} / ${D.fmt(x.rent)}만`;
+const money = x => TYPE === 'deal' ? D.won(x.p) : TYPE === 'jeonse' ? D.won(x.dep) : `${D.won(x.dep)} <span class="td-rent">/ ${D.fmt(x.rent)}만</span>`;
 const moneyLabel = { deal: '거래가', jeonse: '보증금', wolse: '보증금 / 월세' };
 const dateText = dt => dt ? `${+dt.slice(5, 7)}.${+dt.slice(8, 10)}` : '';
 function tableOf(ctx, el, list, empty) {
