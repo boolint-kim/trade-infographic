@@ -284,9 +284,9 @@
       tab: Object.keys(types).includes(q.get('tab')) ? q.get('tab') : 'deal',
       period: 36, cancel: false, shown: PAGE,
     };
-    // 거래가 끊긴 단지(입주 끝난 분양권 등)는 3년 창이 비므로 전체로 시작
-    const lastY = cx.lastDeal ? +cx.lastDeal.slice(0, 4) + (+cx.lastDeal.slice(5, 7)) / 12 : 0;
-    if (+full.asOf.slice(0, 4) + (+full.asOf.slice(4, 6)) / 12 - lastY > 2.5) st.period = 0;
+    // 고른 유형·면적의 3년 창이 비었고 더 오래된 거래가 있으면 전체로 시작(표준 §3 — 거래가 끊긴 면적, 입주 끝난 분양권 등)
+    const first = selected();
+    if (first.length && !inWindow(first, 36).length) st.period = 0;
 
     const areaSel = document.getElementById('areaSel');
     areaSel.innerHTML = (missing ? `<option value="${asked}">전용 ${asked}㎡ (거래 없음)</option>` : '') + areas.map(b => `<option value="${b.areaKey}">전용 ${b.areaKey}㎡${b.form ? ` (${b.form}형)` : ''}</option>`).join('') + '<option value="all">전체 면적</option>';
@@ -333,7 +333,7 @@
         else show(`전월세 ${D.fmt(sum.totals.rents12m)}건`, ['금액은 면적을 고르면 보입니다']);
       } else if (st.tab === 'deal') {
         const x = b.deal || {}, last = (x.recent || [])[0];
-        if (x.n12) show(won(x.med12), [B('최고 ', won(x.max12)), B('최저 ', won(x.min12)), B('', `${x.n12}건`)]);
+        if (x.n12) show(won(x.med12), [B('12개월 최고 ', won(x.max12)), B('최저 ', won(x.min12)), B('', `${x.n12}건`)]);
         else show('12개월 매매 없음', last ? [`마지막 매매 ${last.date.slice(0, 7).replace('-', '.')} ${won(last.amount)}`] : [], true);
       } else if (st.tab === 'jeonse') {
         const x = b.jeonse || {};
@@ -638,10 +638,13 @@
 
   // 원 → "1,201만" (만원 미만 반올림)
   const feeText = (obj, trade, p1, p2) => p1 == null ? '' : won(Math.round(Calc.brokerage.fee(obj, trade, p1, p2) / 10000));
-  // 기본 면적(국민 평형, 2026-12-26 사용자 결정) — 84형 → 59형 → 최근 12개월 매매가 가장 많은 면적. 같으면 전 기간 매매가 많은 것(임장 앱 Summary.defaultAreaIndex 와 같다)
+  // 기본 면적(국민 평형, 2026-12-26 사용자 결정) — 12개월 매매가 있는 면적만 놓고 84형 → 59형 → 12개월 매매가 가장 많은 면적. 그런 면적이 없으면 전체 면적에서 같은 순서.
+  //   같으면 전 기간 매매가 많은 것(표준 §4)
   function defaultArea(areas) {
     const n = (b, k) => (b.deal && b.deal[k]) || 0;
     const busiest = list => list.reduce((m, b) => !m || n(b, 'n12') > n(m, 'n12') || (n(b, 'n12') === n(m, 'n12') && n(b, 'nAll') > n(m, 'nAll')) ? b : m, null);
+    const active = areas.filter(b => n(b, 'n12') > 0);
+    if (active.length) areas = active;
     return busiest(areas.filter(b => b.form === '84')) || busiest(areas.filter(b => b.form === '59')) || busiest(areas);
   }
   // trade-collector lib/stats.js quantile 과 같은 식(정렬된 배열, 선형 보간)
